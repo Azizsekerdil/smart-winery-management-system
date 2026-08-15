@@ -41,6 +41,21 @@ ROLE_LABELS_TR: dict[str, str] = {
     Role.DENETCI: "Salt Okunur Denetçi",
 }
 
+ROLE_LABELS_EN: dict[str, str] = {
+    Role.SISTEM_YONETICISI: "System Administrator",
+    Role.ISLETME_YONETICISI: "Operations Manager",
+    Role.ENOLOG: "Winemaker / Oenologist",
+    Role.BAGCILIK_UZMANI: "Viticulturist",
+    Role.LABORATUVAR_TEKNISYENI: "Laboratory Technician",
+    Role.MAHZEN_SORUMLUSU: "Cellar / Barrel Supervisor",
+    Role.URETIM_OPERATORU: "Production Operator",
+    Role.SISELEME_PERSONELI: "Bottling & Packaging Operator",
+    Role.DEPO_SEVKIYAT: "Warehouse & Shipping Clerk",
+    Role.SATIS_PERSONELI: "Sales Representative",
+    Role.MUHASEBE: "Accountant",
+    Role.DENETCI: "Read-only Auditor",
+}
+
 
 class Perm(StrEnum):
     """Ayrik yetkiler."""
@@ -166,6 +181,66 @@ PERM_LABELS_TR: dict[str, str] = {
     Perm.AI_TERMINAL: "AI terminal görevini hazırla",
     Perm.AI_TERMINAL_APPROVE: "AI terminal görevini onayla/çalıştır",
 }
+
+PERM_LABELS_EN: dict[str, str] = {
+    Perm.USER_READ: "View users",
+    Perm.USER_WRITE: "Manage users",
+    Perm.SETTINGS_READ: "View settings",
+    Perm.SETTINGS_WRITE: "Change settings",
+    Perm.AUDIT_READ: "View audit log",
+    Perm.BACKUP_MANAGE: "Create and manage backups",
+    Perm.BACKUP_DOWNLOAD: "Download backup file",
+    Perm.VINEYARD_READ: "View vineyards/parcels",
+    Perm.VINEYARD_WRITE: "Manage vineyards/parcels",
+    Perm.HARVEST_READ: "View grape intake",
+    Perm.HARVEST_WRITE: "Record grape intake",
+    Perm.LOT_READ: "View lots",
+    Perm.LOT_WRITE: "Manage lots",
+    Perm.TANK_READ: "View tanks",
+    Perm.TANK_WRITE: "Manage tanks",
+    Perm.TANK_TRANSFER: "Perform tank transfers",
+    Perm.FERMENTATION_READ: "View fermentations",
+    Perm.FERMENTATION_WRITE: "Record fermentation readings",
+    Perm.LAB_READ: "View lab results",
+    Perm.LAB_WRITE: "Record lab analyses",
+    Perm.LAB_APPROVE: "Approve/reject lab results",
+    Perm.RECIPE_READ: "View recipes/blends",
+    Perm.RECIPE_WRITE: "Edit recipes/blends",
+    Perm.RECIPE_APPROVE: "Approve recipes/blends",
+    Perm.BARREL_READ: "View barrels",
+    Perm.BARREL_WRITE: "Manage barrels",
+    Perm.BOTTLING_READ: "View bottling",
+    Perm.BOTTLING_WRITE: "Manage bottling orders",
+    Perm.INVENTORY_READ: "View inventory",
+    Perm.INVENTORY_WRITE: "Record stock movements",
+    Perm.PURCHASE_READ: "View purchasing",
+    Perm.PURCHASE_WRITE: "Manage purchasing",
+    Perm.SHIPMENT_READ: "View shipments",
+    Perm.SHIPMENT_WRITE: "Manage shipments",
+    Perm.MAINTENANCE_READ: "View maintenance records",
+    Perm.MAINTENANCE_WRITE: "Record maintenance/cleaning",
+    Perm.COST_READ: "View costs",
+    Perm.REPORT_READ: "View reports",
+    Perm.REPORT_EXPORT: "Export reports",
+    Perm.AI_USE: "Use AI features",
+    Perm.AI_CONFIGURE: "Configure AI providers",
+    Perm.AI_TERMINAL: "Prepare AI terminal tasks",
+    Perm.AI_TERMINAL_APPROVE: "Approve/run AI terminal tasks",
+}
+
+
+def rol_etiketleri(dil: str = "tr") -> dict[str, str]:
+    """Dile gore rol etiketleri; eksik ceviri Turkceye duser."""
+    if dil != "en":
+        return dict(ROLE_LABELS_TR)
+    return {k: ROLE_LABELS_EN.get(k, v) for k, v in ROLE_LABELS_TR.items()}
+
+
+def yetki_etiketleri(dil: str = "tr") -> dict[str, str]:
+    """Dile gore yetki etiketleri; eksik ceviri Turkceye duser."""
+    if dil != "en":
+        return {str(k): v for k, v in PERM_LABELS_TR.items()}
+    return {str(k): PERM_LABELS_EN.get(k, v) for k, v in PERM_LABELS_TR.items()}
 
 # Salt-okunur yetkilerin tamami (denetci rolu icin)
 _ALL_READ: frozenset[Perm] = frozenset(p for p in Perm if p.value.endswith(":read"))

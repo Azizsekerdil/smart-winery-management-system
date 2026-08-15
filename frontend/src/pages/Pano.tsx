@@ -18,6 +18,7 @@ import { Grafik } from '@/components/Grafik'
 import { Bos, HataKutusu, Ilerleme, Kart, Rozet, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api, hataMesaji } from '@/lib/api'
 import { goreliZaman, sayi, tarih, yuzde } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 
 interface Kpi {
   key: string
@@ -120,13 +121,14 @@ function KpiKart({ kpi }: { kpi: Kpi }) {
 }
 
 export default function Pano() {
+  const t = useCeviri()
   const { data, isLoading, error } = useQuery({
     queryKey: ['pano'],
     queryFn: async () => (await api.get<PanoVerisi>('/dashboard')).data,
     refetchInterval: 60_000,
   })
 
-  if (isLoading) return <Yukleniyor metin="Kontrol paneli hazırlanıyor…" />
+  if (isLoading) return <Yukleniyor metin={t('pano.yukleniyor')} />
   if (error) return <HataKutusu mesaj={hataMesaji(error)} />
   if (!data) return null
 
@@ -137,8 +139,8 @@ export default function Pano() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Kontrol Paneli"
-        aciklama={`Son güncelleme: ${goreliZaman(data.generated_at)}`}
+        baslik={t('pano.baslik')}
+        aciklama={`${t('pano.songuncelleme')}: ${goreliZaman(data.generated_at)}`}
       />
 
       {/* KPI kartları */}
@@ -152,17 +154,17 @@ export default function Pano() {
         {/* -------------------------------------------- devam eden fermantasyonlar */}
         <Kart
           className="xl:col-span-2"
-          baslik="Devam eden fermantasyonlar"
-          aciklama={`${data.active_fermentations.length} aktif fermantasyon`}
+          baslik={t('pano.fermantasyon.baslik')}
+          aciklama={`${data.active_fermentations.length} ${t('pano.fermantasyon.aktif')}`}
           sag={
             <Link to="/fermantasyon" className="text-xs" style={{ color: 'var(--vurgu)' }}>
-              Tümü →
+              {t('pano.tumu')} →
             </Link>
           }
           govdeSinif="p-0"
         >
           {data.active_fermentations.length === 0 ? (
-            <Bos metin="Devam eden fermantasyon yok." />
+            <Bos metin={t('pano.fermantasyon.bos')} />
           ) : (
             <div className="divide-y" style={{ borderColor: 'var(--kenar)' }}>
               {data.active_fermentations.map((f) => {
@@ -177,7 +179,8 @@ export default function Pano() {
                           {String(f.lot_name ?? f.lot_code ?? kod)}
                         </p>
                         <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-                          {kod} · {String(f.tank_code ?? 'tank yok')} · {String(f.day_no)}. gün
+                          {kod} · {String(f.tank_code ?? t('pano.fermantasyon.tankyok'))} ·{' '}
+                          {String(f.day_no)}. {t('pano.fermantasyon.gun')}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -201,7 +204,7 @@ export default function Pano() {
                     </div>
                     {f.predicted_end_date ? (
                       <p className="mt-2 text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                        Tahmini bitiş: {tarih(f.predicted_end_date as string)}
+                        {t('pano.fermantasyon.tahminibitis')}: {tarih(f.predicted_end_date as string)}
                         {f.prediction_note ? ` — ${String(f.prediction_note)}` : ''}
                       </p>
                     ) : f.prediction_note ? (
@@ -218,12 +221,12 @@ export default function Pano() {
 
         {/* --------------------------------------------------------- uyarılar */}
         <Kart
-          baslik="Kritik uyarılar"
-          aciklama={`${data.critical_alerts.length} açık uyarı`}
+          baslik={t('pano.uyari.baslik')}
+          aciklama={`${data.critical_alerts.length} ${t('pano.uyari.acik')}`}
           govdeSinif="p-0"
         >
           {data.critical_alerts.length === 0 ? (
-            <Bos metin="Açık uyarı yok." ipucu="Sistem normal çalışıyor." />
+            <Bos metin={t('pano.uyari.bos')} ipucu={t('pano.uyari.bosipucu')} />
           ) : (
             <ul className="max-h-96 divide-y overflow-y-auto" style={{ borderColor: 'var(--kenar)' }}>
               {data.critical_alerts.map((u) => (
@@ -249,34 +252,34 @@ export default function Pano() {
 
       {/* ------------------------------------------------------------- tanklar */}
       <Kart
-        baslik="Tank doluluk oranları"
-        aciklama={`${data.tank_fills.length} aktif tank`}
+        baslik={t('pano.tank.baslik')}
+        aciklama={`${data.tank_fills.length} ${t('pano.tank.aktif')}`}
         sag={
           <Link to="/tanklar" className="text-xs" style={{ color: 'var(--vurgu)' }}>
-            Tank yerleşimi →
+            {t('pano.tank.yerlesim')} →
           </Link>
         }
       >
         {data.tank_fills.length === 0 ? (
-          <Bos metin="Tank kaydı yok." />
+          <Bos metin={t('pano.tank.bos')} />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {data.tank_fills.map((t) => (
-              <div key={t.id} className="rounded-lg border p-3" style={{ borderColor: 'var(--kenar)' }}>
+            {data.tank_fills.map((tf) => (
+              <div key={tf.id} className="rounded-lg border p-3" style={{ borderColor: 'var(--kenar)' }}>
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">{t.code}</span>
-                  {t.temp_alert && <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
+                  <span className="text-sm font-medium">{tf.code}</span>
+                  {tf.temp_alert && <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />}
                 </div>
                 <p className="mb-2 truncate text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                  {t.lot_code ?? 'Boş'}
+                  {tf.lot_code ?? t('pano.tank.bosdurum')}
                 </p>
                 <Ilerleme
-                  deger={t.fill_percent}
-                  seviye={t.fill_percent > 95 ? 'uyari' : undefined}
+                  deger={tf.fill_percent}
+                  seviye={tf.fill_percent > 95 ? 'uyari' : undefined}
                 />
                 <p className="mt-1.5 text-[11px] tabular-nums" style={{ color: 'var(--metin-2)' }}>
-                  {sayi(t.current_volume_l, 0)} / {sayi(t.capacity_l, 0)} L
-                  {t.temperature_c !== null && ` · ${sayi(t.temperature_c, 1)} °C`}
+                  {sayi(tf.current_volume_l, 0)} / {sayi(tf.capacity_l, 0)} L
+                  {tf.temperature_c !== null && ` · ${sayi(tf.temperature_c, 1)} °C`}
                 </p>
               </div>
             ))}
@@ -286,7 +289,7 @@ export default function Pano() {
 
       {/* ------------------------------------------------------------ grafikler */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Günlük üzüm kabulü (kg)" aciklama="Son 30 gün">
+        <Kart baslik={t('pano.uretim.baslik')} aciklama={t('pano.uretim.aciklama')}>
           <Grafik
             veriVar={uretimVar}
             secenek={{
@@ -296,7 +299,7 @@ export default function Pano() {
               series: [
                 {
                   type: 'bar',
-                  name: 'Üzüm (kg)',
+                  name: t('pano.uretim.seri'),
                   data: data.daily_production.map((p) => p.value),
                   itemStyle: { borderRadius: [4, 4, 0, 0] },
                 },
@@ -305,7 +308,7 @@ export default function Pano() {
           />
         </Kart>
 
-        <Kart baslik="Parti aşama dağılımı" aciklama="Aktif partiler">
+        <Kart baslik={t('pano.asama.baslik')} aciklama={t('pano.asama.aciklama')}>
           <Grafik
             veriVar={asamaVar}
             secenek={{
@@ -331,9 +334,9 @@ export default function Pano() {
 
       <div className="grid gap-5 xl:grid-cols-3">
         {/* ------------------------------------------------------ yaklaşan işler */}
-        <Kart baslik="Yaklaşan işlemler" govdeSinif="p-0">
+        <Kart baslik={t('pano.gorev.baslik')} govdeSinif="p-0">
           {data.upcoming_tasks.length === 0 ? (
-            <Bos metin="Yaklaşan iş yok." />
+            <Bos metin={t('pano.gorev.bos')} />
           ) : (
             <ul className="max-h-80 divide-y overflow-y-auto" style={{ borderColor: 'var(--kenar)' }}>
               {data.upcoming_tasks.map((g, i) => (
@@ -344,10 +347,16 @@ export default function Pano() {
                     <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
                       {tarih(g.due_date)}
                       {g.days_left !== null &&
-                        ` · ${g.days_left < 0 ? `${Math.abs(g.days_left)} gün gecikti` : `${g.days_left} gün kaldı`}`}
+                        ` · ${
+                          g.days_left < 0
+                            ? `${Math.abs(g.days_left)} ${t('pano.gorev.gungecikti')}`
+                            : `${g.days_left} ${t('pano.gorev.gunkaldi')}`
+                        }`}
                     </p>
                   </div>
-                  {g.days_left !== null && g.days_left < 0 && <Rozet seviye="uyari">Gecikti</Rozet>}
+                  {g.days_left !== null && g.days_left < 0 && (
+                    <Rozet seviye="uyari">{t('pano.gorev.gecikti')}</Rozet>
+                  )}
                 </li>
               ))}
             </ul>
@@ -359,14 +368,14 @@ export default function Pano() {
           baslik={
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-4 w-4" style={{ color: 'var(--vurgu)' }} />
-              Yapay zekâ önerileri
+              {t('pano.ai.baslik')}
             </span>
           }
-          aciklama="Yerel analiz · karar destek amaçlıdır"
+          aciklama={t('pano.ai.aciklama')}
           govdeSinif="p-0"
         >
           {data.ai_suggestions.length === 0 ? (
-            <Bos metin="Risk göstergesi bulunamadı." ipucu="Tüm partiler normal aralıkta." />
+            <Bos metin={t('pano.ai.bos')} ipucu={t('pano.ai.bosipucu')} />
           ) : (
             <ul className="max-h-80 divide-y overflow-y-auto" style={{ borderColor: 'var(--kenar)' }}>
               {data.ai_suggestions.map((o, i) => (
@@ -392,16 +401,16 @@ export default function Pano() {
         </Kart>
 
         {/* ------------------------------------------------------- son faaliyetler */}
-        <Kart baslik="Son faaliyetler" govdeSinif="p-0">
+        <Kart baslik={t('pano.faaliyet.baslik')} govdeSinif="p-0">
           {data.recent_activity.length === 0 ? (
-            <Bos metin="Henüz faaliyet yok." />
+            <Bos metin={t('pano.faaliyet.bos')} />
           ) : (
             <ul className="max-h-80 divide-y overflow-y-auto" style={{ borderColor: 'var(--kenar)' }}>
               {data.recent_activity.map((a, i) => (
                 <li key={i} className="p-3">
                   <p className="text-sm leading-snug">{a.summary}</p>
                   <p className="mt-1 text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                    {a.username ?? 'sistem'} · {goreliZaman(a.at)}
+                    {a.username ?? t('pano.faaliyet.sistem')} · {goreliZaman(a.at)}
                   </p>
                 </li>
               ))}
@@ -412,7 +421,7 @@ export default function Pano() {
 
       {/* --------------------------------------------------------------- stok */}
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Stok değeri (kategori bazlı)">
+        <Kart baslik={t('pano.stok.baslik')}>
           <Grafik
             veriVar={stokVar}
             yukseklik={240}
@@ -426,7 +435,7 @@ export default function Pano() {
               series: [
                 {
                   type: 'bar',
-                  name: 'Değer (TRY)',
+                  name: t('pano.stok.seri'),
                   data: data.stock_summary.map((s) => s.value),
                   itemStyle: { borderRadius: [0, 4, 4, 0] },
                 },
@@ -436,25 +445,25 @@ export default function Pano() {
         </Kart>
 
         <Kart
-          baslik="Minimum stok altındaki kalemler"
-          aciklama={`${data.low_stock_items.length} kalem`}
+          baslik={t('pano.dusukstok.baslik')}
+          aciklama={`${data.low_stock_items.length} ${t('pano.dusukstok.kalem')}`}
           sag={
             <Link to="/stok" className="text-xs" style={{ color: 'var(--vurgu)' }}>
-              Stok →
+              {t('pano.dusukstok.link')} →
             </Link>
           }
           govdeSinif="p-0"
         >
           {data.low_stock_items.length === 0 ? (
-            <Bos metin="Kritik stok yok." />
+            <Bos metin={t('pano.dusukstok.bos')} />
           ) : (
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Kalem</th>
-                  <th className="text-right">Mevcut</th>
-                  <th className="text-right">Minimum</th>
-                  <th className="text-right">Eksik</th>
+                  <th>{t('pano.dusukstok.tablo.kalem')}</th>
+                  <th className="text-right">{t('pano.dusukstok.tablo.mevcut')}</th>
+                  <th className="text-right">{t('pano.dusukstok.tablo.minimum')}</th>
+                  <th className="text-right">{t('pano.dusukstok.tablo.eksik')}</th>
                 </tr>
               </thead>
               <tbody>

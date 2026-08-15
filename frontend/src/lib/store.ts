@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import {
   api,
+  istekDiliniAyarla,
   belirtecleriKaydet,
   belirtecleriSil,
   erisimBelirteci,
@@ -111,20 +112,27 @@ export const useAyarlar = create<AyarDurumu>()(
         temaUygula(t)
         set({ tema: t })
       },
-      dilAyarla: (d) => set({ dil: d }),
+      dilAyarla: (d) => {
+        set({ dil: d })
+        istekDiliniAyarla(d)
+      },
       kenarCubuguDegistir: () => set((s) => ({ kenarCubuguAcik: !s.kenarCubuguAcik })),
     }),
     {
       name: 'saraphane.ayarlar',
       onRehydrateStorage: () => (durum) => {
         temaUygula(durum?.tema ?? 'dark')
+        // Kaydedilmis dil, ilk istekten ONCE uygulanmali; aksi halde sayfa
+        // yenilendiginde ilk `/auth/me` yaniti yanlis dilde etiket dondurur.
+        istekDiliniAyarla(durum?.dil ?? 'tr')
       },
     },
   ),
 )
 
-// İlk yüklemede tema uygula (persist geri yüklenmeden önce beyaz parlama olmasın)
+// İlk yüklemede tema ve dil uygula (persist geri yüklenmeden önce)
 temaUygula((useAyarlar.getState().tema ?? 'dark') as Tema)
+istekDiliniAyarla(useAyarlar.getState().dil ?? 'tr')
 
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
   if (useAyarlar.getState().tema === 'system') temaUygula('system')

@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { AlertTriangle, Inbox, Loader2, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { SEVIYE_RENK } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 
 export function Kart({
   baslik,
@@ -64,7 +65,8 @@ export function Rozet({
   )
 }
 
-export function Yukleniyor({ metin = 'Yükleniyor…' }: { metin?: string }) {
+export function Yukleniyor({ metin }: { metin?: string }) {
+  const t = useCeviri()
   return (
     <div
       className="flex items-center justify-center gap-2 py-10 text-sm"
@@ -73,13 +75,13 @@ export function Yukleniyor({ metin = 'Yükleniyor…' }: { metin?: string }) {
       aria-live="polite"
     >
       <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-      {metin}
+      {metin ?? t('genel.yukleniyor')}
     </div>
   )
 }
 
 export function Bos({
-  metin = 'Kayıt bulunamadı.',
+  metin,
   ipucu,
   eylem,
 }: {
@@ -87,10 +89,11 @@ export function Bos({
   ipucu?: string
   eylem?: ReactNode
 }) {
+  const t = useCeviri()
   return (
     <div className="flex flex-col items-center gap-2 py-12 text-center">
       <Inbox className="h-8 w-8 opacity-40" aria-hidden />
-      <p className="text-sm font-medium">{metin}</p>
+      <p className="text-sm font-medium">{metin ?? t('genel.kayityok')}</p>
       {ipucu && (
         <p className="max-w-md text-xs" style={{ color: 'var(--metin-2)' }}>
           {ipucu}
@@ -102,6 +105,7 @@ export function Bos({
 }
 
 export function HataKutusu({ mesaj, onKapat }: { mesaj: string; onKapat?: () => void }) {
+  const t = useCeviri()
   return (
     <div
       className="flex items-start gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-700 dark:text-red-300"
@@ -110,7 +114,7 @@ export function HataKutusu({ mesaj, onKapat }: { mesaj: string; onKapat?: () => 
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
       <span className="flex-1 whitespace-pre-wrap">{mesaj}</span>
       {onKapat && (
-        <button type="button" onClick={onKapat} aria-label="Kapat" className="shrink-0">
+        <button type="button" onClick={onKapat} aria-label={t('genel.kapat')} className="shrink-0">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -217,6 +221,8 @@ export function Kip({
   children: ReactNode
   genis?: boolean
 }) {
+  // Kanca sırası bozulmasın diye erken dönüşten önce çağrılır.
+  const t = useCeviri()
   if (!acik) return null
   return (
     <div
@@ -236,7 +242,12 @@ export function Kip({
           style={{ borderColor: 'var(--kenar)' }}
         >
           <h2 className="text-sm font-semibold">{baslik}</h2>
-          <button type="button" onClick={onKapat} aria-label="Kapat" className="rounded p-1 hover:bg-[var(--yuzey-3)]">
+          <button
+            type="button"
+            onClick={onKapat}
+            aria-label={t('genel.kapat')}
+            className="rounded p-1 hover:bg-[var(--yuzey-3)]"
+          >
             <X className="h-4 w-4" />
           </button>
         </header>

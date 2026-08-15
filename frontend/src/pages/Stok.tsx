@@ -5,6 +5,7 @@ import { Alan, Bos, HataKutusu, Kart, Kip, Rozet, SayfaBasligi, Yukleniyor } fro
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, para, sayi, tarih, tarihSaat } from '@/lib/bicim'
 import { useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Seviye {
@@ -24,6 +25,7 @@ interface Seviye {
 type Islem = 'giris' | 'cikis' | 'transfer' | 'sayim'
 
 export default function Stok() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [sekme, setSekme] = useState<'seviye' | 'hareket' | 'sevkiyat' | 'satinalma'>('seviye')
@@ -120,31 +122,31 @@ export default function Stok() {
   }
 
   const baslik: Record<Islem, string> = {
-    giris: 'Stok girişi',
-    cikis: 'Stok çıkışı (FIFO/FEFO)',
-    transfer: 'Depolar arası transfer',
-    sayim: 'Sayım düzeltmesi',
+    giris: t('stok.kip.giris'),
+    cikis: t('stok.kip.cikis'),
+    transfer: t('stok.kip.transfer'),
+    sayim: t('stok.kip.sayim'),
   }
 
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Stok ve Sevkiyat"
-        aciklama="Hammadde, ambalaj ve bitmiş ürün stoğu · FIFO/FEFO destekli"
+        baslik={t('stok.baslik')}
+        aciklama={t('stok.aciklama')}
         eylemler={
           yetkiVar('inventory:write') ? (
             <>
               <button type="button" className="dugme dugme-ikincil" onClick={() => setIslem('giris')}>
-                <ArrowDownToLine className="h-4 w-4" /> Giriş
+                <ArrowDownToLine className="h-4 w-4" /> {t('stok.dugme.giris')}
               </button>
               <button type="button" className="dugme dugme-ikincil" onClick={() => setIslem('cikis')}>
-                <ArrowUpFromLine className="h-4 w-4" /> Çıkış
+                <ArrowUpFromLine className="h-4 w-4" /> {t('stok.dugme.cikis')}
               </button>
               <button type="button" className="dugme dugme-ikincil" onClick={() => setIslem('transfer')}>
-                <Repeat className="h-4 w-4" /> Transfer
+                <Repeat className="h-4 w-4" /> {t('stok.dugme.transfer')}
               </button>
               <button type="button" className="dugme dugme-birincil" onClick={() => setIslem('sayim')}>
-                Sayım
+                {t('stok.dugme.sayim')}
               </button>
             </>
           ) : null
@@ -156,10 +158,10 @@ export default function Stok() {
       <div className="flex flex-wrap gap-1 border-b" style={{ borderColor: 'var(--kenar)' }}>
         {(
           [
-            ['seviye', 'Stok Seviyeleri'],
-            ['hareket', 'Hareketler'],
-            ['satinalma', 'Satın Alma'],
-            ['sevkiyat', 'Sevkiyat'],
+            ['seviye', t('stok.sekme.seviye')],
+            ['hareket', t('stok.sekme.hareket')],
+            ['satinalma', t('stok.sekme.satinalma')],
+            ['sevkiyat', t('stok.sekme.sevkiyat')],
           ] as const
         ).map(([k, ad]) => (
           <button
@@ -181,36 +183,36 @@ export default function Stok() {
             className="girdi w-auto"
             value={kategori}
             onChange={(e) => setKategori(e.target.value)}
-            aria-label="Kategori"
+            aria-label={t('stok.filtre.kategori')}
           >
-            <option value="">Tüm kategoriler</option>
-            <option value="hammadde">Hammadde</option>
-            <option value="katki">Katkı</option>
-            <option value="sarf">Sarf malzemesi</option>
-            <option value="ambalaj">Ambalaj</option>
-            <option value="bitmis_urun">Bitmiş ürün</option>
-            <option value="yedek_parca">Yedek parça</option>
+            <option value="">{t('stok.kategori.tumu')}</option>
+            <option value="hammadde">{t('stok.kategori.hammadde')}</option>
+            <option value="katki">{t('stok.kategori.katki')}</option>
+            <option value="sarf">{t('stok.kategori.sarf')}</option>
+            <option value="ambalaj">{t('stok.kategori.ambalaj')}</option>
+            <option value="bitmis_urun">{t('stok.kategori.bitmisurun')}</option>
+            <option value="yedek_parca">{t('stok.kategori.yedekparca')}</option>
           </select>
 
           {seviyeler.isLoading ? (
             <Yukleniyor />
           ) : (seviyeler.data?.length ?? 0) === 0 ? (
             <Kart>
-              <Bos metin="Stok kartı yok." />
+              <Bos metin={t('stok.seviye.bos')} />
             </Kart>
           ) : (
             <div className="kart overflow-x-auto">
               <table className="tablo">
                 <thead>
                   <tr>
-                    <th>Kod</th>
-                    <th>Kalem</th>
-                    <th>Kategori</th>
-                    <th className="text-right">Mevcut</th>
-                    <th className="text-right">Min.</th>
-                    <th>Depolar</th>
-                    <th className="text-right">Değer</th>
-                    <th>SKT</th>
+                    <th>{t('stok.tablo.kod')}</th>
+                    <th>{t('stok.seviye.kalem')}</th>
+                    <th>{t('stok.seviye.kategori')}</th>
+                    <th className="text-right">{t('stok.seviye.mevcut')}</th>
+                    <th className="text-right">{t('stok.seviye.min')}</th>
+                    <th>{t('stok.seviye.depolar')}</th>
+                    <th className="text-right">{t('stok.seviye.deger')}</th>
+                    <th>{t('stok.seviye.skt')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -248,15 +250,15 @@ export default function Stok() {
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Kod</th>
-                  <th>Tarih</th>
-                  <th>Kalem</th>
-                  <th>Tür</th>
-                  <th className="text-right">Miktar</th>
-                  <th className="text-right">Birim maliyet</th>
-                  <th className="text-right">Tutar</th>
-                  <th>Depo</th>
-                  <th>Kullanıcı</th>
+                  <th>{t('stok.tablo.kod')}</th>
+                  <th>{t('stok.hareket.tarih')}</th>
+                  <th>{t('stok.hareket.kalem')}</th>
+                  <th>{t('stok.hareket.tur')}</th>
+                  <th className="text-right">{t('stok.hareket.miktar')}</th>
+                  <th className="text-right">{t('stok.hareket.birimmaliyet')}</th>
+                  <th className="text-right">{t('stok.hareket.tutar')}</th>
+                  <th>{t('stok.hareket.depo')}</th>
+                  <th>{t('stok.hareket.kullanici')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -287,20 +289,20 @@ export default function Stok() {
           <Yukleniyor />
         ) : (siparisler.data?.length ?? 0) === 0 ? (
           <Kart>
-            <Bos metin="Satın alma siparişi yok." />
+            <Bos metin={t('stok.satinalma.bos')} />
           </Kart>
         ) : (
           <div className="kart overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Kod</th>
-                  <th>Tedarikçi</th>
-                  <th>Sipariş tarihi</th>
-                  <th>Durum</th>
-                  <th className="text-right">Kalem</th>
-                  <th className="text-right">Ara toplam</th>
-                  <th className="text-right">Genel toplam</th>
+                  <th>{t('stok.tablo.kod')}</th>
+                  <th>{t('stok.satinalma.tedarikci')}</th>
+                  <th>{t('stok.satinalma.siparistarihi')}</th>
+                  <th>{t('stok.satinalma.durum')}</th>
+                  <th className="text-right">{t('stok.satinalma.kalem')}</th>
+                  <th className="text-right">{t('stok.satinalma.aratoplam')}</th>
+                  <th className="text-right">{t('stok.satinalma.geneltoplam')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -329,19 +331,19 @@ export default function Stok() {
           <Yukleniyor />
         ) : (sevkiyatlar.data?.length ?? 0) === 0 ? (
           <Kart>
-            <Bos metin="Sevkiyat kaydı yok." />
+            <Bos metin={t('stok.sevkiyat.bos')} />
           </Kart>
         ) : (
           <div className="kart overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Kod</th>
-                  <th>Müşteri</th>
-                  <th>Sipariş</th>
-                  <th>Durum</th>
-                  <th>Taşıyıcı</th>
-                  <th className="text-right">Tutar</th>
+                  <th>{t('stok.tablo.kod')}</th>
+                  <th>{t('stok.sevkiyat.musteri')}</th>
+                  <th>{t('stok.sevkiyat.siparis')}</th>
+                  <th>{t('stok.sevkiyat.durum')}</th>
+                  <th>{t('stok.sevkiyat.tasiyici')}</th>
+                  <th className="text-right">{t('stok.sevkiyat.tutar')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -369,14 +371,14 @@ export default function Stok() {
         <form onSubmit={islemYap} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
-          <Alan etiket="Stok kalemi" gerekli>
+          <Alan etiket={t('stok.form.kalem')} gerekli>
             <select
               className="girdi"
               value={form.item_id}
               onChange={(e) => setForm({ ...form, item_id: e.target.value })}
               required
             >
-              <option value="">Seçiniz…</option>
+              <option value="">{t('stok.form.seciniz')}</option>
               {kalemSecenek.data?.map((k) => (
                 <option key={k.id} value={k.id}>
                   {k.ad} ({String(k.ham.unit)})
@@ -385,14 +387,14 @@ export default function Stok() {
             </select>
           </Alan>
 
-          <Alan etiket={islem === 'transfer' ? 'Kaynak depo' : 'Depo'} gerekli>
+          <Alan etiket={islem === 'transfer' ? t('stok.form.kaynakdepo') : t('stok.form.depo')} gerekli>
             <select
               className="girdi"
               value={form.warehouse_id}
               onChange={(e) => setForm({ ...form, warehouse_id: e.target.value })}
               required
             >
-              <option value="">Seçiniz…</option>
+              <option value="">{t('stok.form.seciniz')}</option>
               {depoSecenek.data?.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.ad}
@@ -402,14 +404,14 @@ export default function Stok() {
           </Alan>
 
           {islem === 'transfer' && (
-            <Alan etiket="Hedef depo" gerekli>
+            <Alan etiket={t('stok.form.hedefdepo')} gerekli>
               <select
                 className="girdi"
                 value={form.to_warehouse_id}
                 onChange={(e) => setForm({ ...form, to_warehouse_id: e.target.value })}
                 required
               >
-                <option value="">Seçiniz…</option>
+                <option value="">{t('stok.form.seciniz')}</option>
                 {depoSecenek.data?.map((d) => (
                   <option key={d.id} value={d.id}>
                     {d.ad}
@@ -420,7 +422,7 @@ export default function Stok() {
           )}
 
           {islem === 'sayim' ? (
-            <Alan etiket="Sayılan miktar" gerekli>
+            <Alan etiket={t('stok.form.sayilanmiktar')} gerekli>
               <input
                 className="girdi"
                 type="number"
@@ -432,7 +434,7 @@ export default function Stok() {
               />
             </Alan>
           ) : (
-            <Alan etiket="Miktar" gerekli>
+            <Alan etiket={t('stok.form.miktar')} gerekli>
               <input
                 className="girdi"
                 type="number"
@@ -448,7 +450,7 @@ export default function Stok() {
           {islem === 'giris' && (
             <>
               <div className="grid gap-3 sm:grid-cols-2">
-                <Alan etiket="Birim maliyet (TRY)">
+                <Alan etiket={t('stok.form.birimmaliyet')}>
                   <input
                     className="girdi"
                     type="number"
@@ -458,7 +460,7 @@ export default function Stok() {
                     onChange={(e) => setForm({ ...form, unit_cost: e.target.value })}
                   />
                 </Alan>
-                <Alan etiket="Son kullanma tarihi">
+                <Alan etiket={t('stok.form.skt')}>
                   <input
                     className="girdi"
                     type="date"
@@ -467,7 +469,7 @@ export default function Stok() {
                   />
                 </Alan>
               </div>
-              <Alan etiket="Parti kodu" ipucu="Boş bırakılırsa otomatik üretilir">
+              <Alan etiket={t('stok.form.particodu')} ipucu={t('stok.form.particoduipucu')}>
                 <input
                   className="girdi"
                   value={form.batch_code}
@@ -477,7 +479,7 @@ export default function Stok() {
             </>
           )}
 
-          <Alan etiket="Not">
+          <Alan etiket={t('stok.form.not')}>
             <input
               className="girdi"
               value={form.notes}
@@ -487,10 +489,10 @@ export default function Stok() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setIslem(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Kaydet
+              {t('genel.kaydet')}
             </button>
           </div>
         </form>

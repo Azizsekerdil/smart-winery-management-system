@@ -6,6 +6,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, sayi, tarihSaat } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Sonuc {
@@ -27,6 +28,7 @@ interface Sonuc {
 }
 
 export default function Laboratuvar() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [sekme, setSekme] = useState<'sonuc' | 'numune' | 'spek'>('sonuc')
@@ -114,7 +116,7 @@ export default function Laboratuvar() {
   }
 
   async function onayla(id: number, kabul: boolean) {
-    const gerekce = kabul ? undefined : window.prompt('Red gerekçesi (zorunlu):')
+    const gerekce = kabul ? undefined : window.prompt(t('laboratuvar.uyari.redgerekce'))
     if (!kabul && !gerekce) return
     try {
       await api.post(`/lab/results/${id}/approval`, { approve: kabul, reason: gerekce })
@@ -127,12 +129,12 @@ export default function Laboratuvar() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Laboratuvar"
-        aciklama="Numune yönetimi, analiz sonuçları, spesifikasyonlar ve onay iş akışı"
+        baslik={t('laboratuvar.baslik')}
+        aciklama={t('laboratuvar.aciklama')}
         eylemler={
           yetkiVar('lab:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setNumuneAcik(true)}>
-              <Plus className="h-4 w-4" /> Numune al
+              <Plus className="h-4 w-4" /> {t('laboratuvar.dugme.numunal')}
             </button>
           ) : null
         }
@@ -143,9 +145,9 @@ export default function Laboratuvar() {
       <div className="flex flex-wrap gap-1 border-b" style={{ borderColor: 'var(--kenar)' }}>
         {(
           [
-            ['sonuc', 'Analiz Sonuçları'],
-            ['numune', 'Numuneler'],
-            ['spek', 'Spesifikasyonlar'],
+            ['sonuc', t('laboratuvar.sekme.sonuc')],
+            ['numune', t('laboratuvar.sekme.numune')],
+            ['spek', t('laboratuvar.sekme.spek')],
           ] as const
         ).map(([k, ad]) => (
           <button
@@ -170,12 +172,12 @@ export default function Laboratuvar() {
               className="girdi w-auto"
               value={onayFiltre}
               onChange={(e) => setOnayFiltre(e.target.value)}
-              aria-label="Onay durumu"
+              aria-label={t('laboratuvar.filtre.onay')}
             >
-              <option value="">Tüm sonuçlar</option>
-              <option value="bekliyor">Onay bekleyenler</option>
-              <option value="onaylandi">Onaylananlar</option>
-              <option value="reddedildi">Reddedilenler</option>
+              <option value="">{t('laboratuvar.filtre.tumu')}</option>
+              <option value="bekliyor">{t('laboratuvar.filtre.bekleyen')}</option>
+              <option value="onaylandi">{t('laboratuvar.filtre.onaylanan')}</option>
+              <option value="reddedildi">{t('laboratuvar.filtre.reddedilen')}</option>
             </select>
           </div>
 
@@ -183,25 +185,25 @@ export default function Laboratuvar() {
             <Yukleniyor />
           ) : (sonuclar.data?.length ?? 0) === 0 ? (
             <Kart>
-              <Bos metin="Analiz sonucu yok." ipucu="Numune alıp sonuç girerek başlayın." />
+              <Bos metin={t('laboratuvar.bos.sonuc')} ipucu={t('laboratuvar.bos.sonucipucu')} />
             </Kart>
           ) : (
             <div className="kart overflow-x-auto">
               <table className="tablo">
                 <thead>
                   <tr>
-                    <th>Kod</th>
-                    <th>Parti</th>
-                    <th>Tarih</th>
-                    <th className="text-right">pH</th>
-                    <th className="text-right">TA</th>
-                    <th className="text-right">UA</th>
-                    <th className="text-right">Serb. SO₂</th>
-                    <th className="text-right">Top. SO₂</th>
-                    <th className="text-right">Alkol</th>
-                    <th className="text-right">Şeker</th>
-                    <th>Onay</th>
-                    <th>İşlem</th>
+                    <th>{t('laboratuvar.tablo.kod')}</th>
+                    <th>{t('laboratuvar.tablo.parti')}</th>
+                    <th>{t('laboratuvar.tablo.tarih')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.ph')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.ta')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.ua')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.serbestso2')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.toplamso2')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.alkol')}</th>
+                    <th className="text-right">{t('laboratuvar.tablo.seker')}</th>
+                    <th>{t('laboratuvar.tablo.onay')}</th>
+                    <th>{t('laboratuvar.tablo.islem')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -240,7 +242,7 @@ export default function Laboratuvar() {
                             className="mt-1 block text-[10px] text-red-600 dark:text-red-400"
                             title={s.out_of_spec_details ?? ''}
                           >
-                            Spek. dışı
+                            {t('laboratuvar.rozet.spekdisi')}
                           </span>
                         )}
                       </td>
@@ -252,7 +254,7 @@ export default function Laboratuvar() {
                                 type="button"
                                 className="dugme dugme-ikincil px-2 py-1"
                                 onClick={() => onayla(s.id, true)}
-                                title="Onayla"
+                                title={t('genel.onayla')}
                               >
                                 <Check className="h-3.5 w-3.5" />
                               </button>
@@ -260,7 +262,7 @@ export default function Laboratuvar() {
                                 type="button"
                                 className="dugme dugme-ikincil px-2 py-1"
                                 onClick={() => onayla(s.id, false)}
-                                title="Reddet"
+                                title={t('genel.reddet')}
                               >
                                 <X className="h-3.5 w-3.5" />
                               </button>
@@ -271,7 +273,7 @@ export default function Laboratuvar() {
                               type="button"
                               className="dugme dugme-ikincil px-2 py-1"
                               onClick={() => setYorumId(s.id)}
-                              title="Yapay zekâ yorumu"
+                              title={t('laboratuvar.dugme.aiyorum')}
                             >
                               <Sparkles className="h-3.5 w-3.5" />
                             </button>
@@ -290,13 +292,33 @@ export default function Laboratuvar() {
       {sekme === 'numune' && (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod' },
-            { anahtar: 'lot_code', baslik: 'Parti', hucre: (r) => (r.lot_code as string) ?? '—' },
-            { anahtar: 'tank_code', baslik: 'Tank', hucre: (r) => (r.tank_code as string) ?? '—' },
-            { anahtar: 'sampled_at', baslik: 'Alınma', hucre: (r) => tarihSaat(r.sampled_at as string) },
-            { anahtar: 'sample_type', baslik: 'Tür', hucre: (r) => etiket(r.sample_type as string) },
-            { anahtar: 'status', baslik: 'Durum', hucre: (r) => <Rozet>{etiket(r.status as string)}</Rozet> },
-            { anahtar: 'result_count', baslik: 'Sonuç', sagaYasli: true },
+            { anahtar: 'code', baslik: t('laboratuvar.numunetablo.kod') },
+            {
+              anahtar: 'lot_code',
+              baslik: t('laboratuvar.numunetablo.parti'),
+              hucre: (r) => (r.lot_code as string) ?? '—',
+            },
+            {
+              anahtar: 'tank_code',
+              baslik: t('laboratuvar.numunetablo.tank'),
+              hucre: (r) => (r.tank_code as string) ?? '—',
+            },
+            {
+              anahtar: 'sampled_at',
+              baslik: t('laboratuvar.numunetablo.alinma'),
+              hucre: (r) => tarihSaat(r.sampled_at as string),
+            },
+            {
+              anahtar: 'sample_type',
+              baslik: t('laboratuvar.numunetablo.tur'),
+              hucre: (r) => etiket(r.sample_type as string),
+            },
+            {
+              anahtar: 'status',
+              baslik: t('laboratuvar.numunetablo.durum'),
+              hucre: (r) => <Rozet>{etiket(r.status as string)}</Rozet>,
+            },
+            { anahtar: 'result_count', baslik: t('laboratuvar.numunetablo.sonuc'), sagaYasli: true },
             {
               anahtar: 'islem',
               baslik: '',
@@ -310,7 +332,7 @@ export default function Laboratuvar() {
                       setSonucAcik(Number(r.id))
                     }}
                   >
-                    <FlaskConical className="h-3.5 w-3.5" /> Sonuç gir
+                    <FlaskConical className="h-3.5 w-3.5" /> {t('laboratuvar.dugme.sonucgir')}
                   </button>
                 ) : null,
             },
@@ -323,22 +345,40 @@ export default function Laboratuvar() {
           onSayfa={numuneler.setSayfa}
           arama={numuneler.arama}
           onArama={numuneler.setArama}
-          bosMetin="Numune kaydı yok."
+          bosMetin={t('laboratuvar.bos.numune')}
         />
       )}
 
       {sekme === 'spek' && (
         <Tablo
           sutunlar={[
-            { anahtar: 'label_tr', baslik: 'Parametre', hucre: (r) => (r.label_tr as string) || (r.parameter as string) },
-            { anahtar: 'parameter', baslik: 'Alan' },
-            { anahtar: 'wine_type', baslik: 'Şarap tipi', hucre: (r) => (r.wine_type ? etiket(r.wine_type as string) : 'Tümü') },
-            { anahtar: 'min_value', baslik: 'Alt sınır', sagaYasli: true, hucre: (r) => sayi(r.min_value as number, 2) },
-            { anahtar: 'max_value', baslik: 'Üst sınır', sagaYasli: true, hucre: (r) => sayi(r.max_value as number, 2) },
-            { anahtar: 'unit', baslik: 'Birim' },
+            {
+              anahtar: 'label_tr',
+              baslik: t('laboratuvar.spektablo.parametre'),
+              hucre: (r) => (r.label_tr as string) || (r.parameter as string),
+            },
+            { anahtar: 'parameter', baslik: t('laboratuvar.spektablo.alan') },
+            {
+              anahtar: 'wine_type',
+              baslik: t('laboratuvar.spektablo.saraptipi'),
+              hucre: (r) => (r.wine_type ? etiket(r.wine_type as string) : t('laboratuvar.spektablo.tumu')),
+            },
+            {
+              anahtar: 'min_value',
+              baslik: t('laboratuvar.spektablo.altsinir'),
+              sagaYasli: true,
+              hucre: (r) => sayi(r.min_value as number, 2),
+            },
+            {
+              anahtar: 'max_value',
+              baslik: t('laboratuvar.spektablo.ustsinir'),
+              sagaYasli: true,
+              hucre: (r) => sayi(r.max_value as number, 2),
+            },
+            { anahtar: 'unit', baslik: t('laboratuvar.spektablo.birim') },
             {
               anahtar: 'severity',
-              baslik: 'Seviye',
+              baslik: t('laboratuvar.spektablo.seviye'),
               hucre: (r) => <Rozet seviye={r.severity as string}>{etiket(r.severity as string)}</Rozet>,
             },
           ]}
@@ -350,22 +390,22 @@ export default function Laboratuvar() {
           onSayfa={spekler.setSayfa}
           arama={spekler.arama}
           onArama={spekler.setArama}
-          bosMetin="Spesifikasyon tanımlı değil."
-          bosIpucu="Spesifikasyonlar, analiz sonuçlarını otomatik denetlemek için kullanılır."
+          bosMetin={t('laboratuvar.bos.spek')}
+          bosIpucu={t('laboratuvar.bos.spekipucu')}
         />
       )}
 
       {/* ------------------------------------------------------------ numune */}
-      <Kip acik={numuneAcik} baslik="Numune al" onKapat={() => setNumuneAcik(false)}>
+      <Kip acik={numuneAcik} baslik={t('laboratuvar.kip.numune')} onKapat={() => setNumuneAcik(false)}>
         <form onSubmit={numuneKaydet} className="space-y-4">
-          <Alan etiket="Parti" gerekli>
+          <Alan etiket={t('laboratuvar.alan.parti')} gerekli>
             <select
               className="girdi"
               value={numune.lot_id}
               onChange={(e) => setNumune({ ...numune, lot_id: e.target.value })}
               required
             >
-              <option value="">Seçiniz…</option>
+              <option value="">{t('laboratuvar.secim.seciniz')}</option>
               {partiSecenek.data?.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.ad} — {String(p.ham.name)}
@@ -373,19 +413,19 @@ export default function Laboratuvar() {
               ))}
             </select>
           </Alan>
-          <Alan etiket="Numune türü">
+          <Alan etiket={t('laboratuvar.alan.numunetur')}>
             <select
               className="girdi"
               value={numune.sample_type}
               onChange={(e) => setNumune({ ...numune, sample_type: e.target.value })}
             >
-              <option value="rutin">Rutin</option>
-              <option value="kontrol">Kontrol</option>
-              <option value="siseleme_oncesi">Şişeleme öncesi</option>
-              <option value="sikayet">Şikâyet</option>
+              <option value="rutin">{t('laboratuvar.numunetur.rutin')}</option>
+              <option value="kontrol">{t('laboratuvar.numunetur.kontrol')}</option>
+              <option value="siseleme_oncesi">{t('laboratuvar.numunetur.sislemeoncesi')}</option>
+              <option value="sikayet">{t('laboratuvar.numunetur.sikayet')}</option>
             </select>
           </Alan>
-          <Alan etiket="Not">
+          <Alan etiket={t('laboratuvar.alan.not')}>
             <textarea
               className="girdi"
               rows={2}
@@ -395,32 +435,32 @@ export default function Laboratuvar() {
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setNumuneAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Numuneyi kaydet ve sonuç gir
+              {t('laboratuvar.dugme.numunekaydet')}
             </button>
           </div>
         </form>
       </Kip>
 
       {/* ------------------------------------------------------- analiz sonucu */}
-      <Kip acik={sonucAcik !== null} baslik="Analiz sonucu gir" onKapat={() => setSonucAcik(null)} genis>
+      <Kip acik={sonucAcik !== null} baslik={t('laboratuvar.kip.sonuc')} onKapat={() => setSonucAcik(null)} genis>
         <form onSubmit={sonucKaydet} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <div className="grid gap-3 sm:grid-cols-4">
             {(
               [
-                ['ph', 'pH', '0.01'],
-                ['total_acidity', 'Toplam asitlik (g/L)', '0.1'],
-                ['volatile_acidity', 'Uçucu asitlik (g/L)', '0.01'],
-                ['free_so2', 'Serbest SO₂ (mg/L)', '0.1'],
-                ['total_so2', 'Toplam SO₂ (mg/L)', '0.1'],
-                ['alcohol', 'Alkol (%vol)', '0.01'],
-                ['residual_sugar', 'Kalıntı şeker (g/L)', '0.1'],
-                ['density', 'Yoğunluk', '0.0001'],
-                ['malic_acid', 'Malik asit (g/L)', '0.01'],
-                ['turbidity_ntu', 'Bulanıklık (NTU)', '0.1'],
+                ['ph', t('laboratuvar.alan.ph'), '0.01'],
+                ['total_acidity', t('laboratuvar.alan.toplamasitlik'), '0.1'],
+                ['volatile_acidity', t('laboratuvar.alan.ucucuasitlik'), '0.01'],
+                ['free_so2', t('laboratuvar.alan.serbestso2'), '0.1'],
+                ['total_so2', t('laboratuvar.alan.toplamso2'), '0.1'],
+                ['alcohol', t('laboratuvar.alan.alkol'), '0.01'],
+                ['residual_sugar', t('laboratuvar.alan.kalintiseker'), '0.1'],
+                ['density', t('laboratuvar.alan.yogunluk'), '0.0001'],
+                ['malic_acid', t('laboratuvar.alan.malikasit'), '0.01'],
+                ['turbidity_ntu', t('laboratuvar.alan.bulaniklik'), '0.1'],
               ] as const
             ).map(([alan, ad, adim]) => (
               <Alan key={alan} etiket={ad}>
@@ -434,7 +474,7 @@ export default function Laboratuvar() {
               </Alan>
             ))}
           </div>
-          <Alan etiket="Not">
+          <Alan etiket={t('laboratuvar.alan.not')}>
             <textarea
               className="girdi"
               rows={2}
@@ -444,10 +484,10 @@ export default function Laboratuvar() {
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setSonucAcik(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Sonucu kaydet
+              {t('laboratuvar.dugme.sonuckaydet')}
             </button>
           </div>
         </form>
@@ -456,12 +496,12 @@ export default function Laboratuvar() {
       {/* ------------------------------------------------------- AI yorumu */}
       <Kip
         acik={yorumId !== null}
-        baslik="Yapay zekâ laboratuvar yorumu"
+        baslik={t('laboratuvar.kip.aiyorum')}
         onKapat={() => setYorumId(null)}
         genis
       >
         {yorum.isLoading ? (
-          <Yukleniyor metin="Analiz yorumlanıyor…" />
+          <Yukleniyor metin={t('laboratuvar.yukleniyor.yorum')} />
         ) : yorum.error ? (
           <HataKutusu mesaj={hataMesaji(yorum.error)} />
         ) : yorum.data ? (
@@ -475,10 +515,10 @@ export default function Laboratuvar() {
               <table className="tablo">
                 <thead>
                   <tr>
-                    <th>Parametre</th>
-                    <th className="text-right">Değer</th>
-                    <th>İdeal</th>
-                    <th className="text-right">Puan</th>
+                    <th>{t('laboratuvar.aitablo.parametre')}</th>
+                    <th className="text-right">{t('laboratuvar.aitablo.deger')}</th>
+                    <th>{t('laboratuvar.aitablo.ideal')}</th>
+                    <th className="text-right">{t('laboratuvar.aitablo.puan')}</th>
                   </tr>
                 </thead>
                 <tbody>

@@ -6,6 +6,7 @@ import { Alan, Bos, HataKutusu, Kart, Kip, Rozet, SayfaBasligi, Yukleniyor } fro
 import { api, hataMesaji } from '@/lib/api'
 import { goreliZaman, sayi } from '@/lib/bicim'
 import { useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 
 interface Saglayici {
   provider_key: string
@@ -32,24 +33,23 @@ interface Mesaj {
   error: string | null
 }
 
+// Etiketler çeviri sözlüğünden gelir: yapayzeka.gorev.<kod>
 const GOREVLER = [
-  ['saraphane_danismani', 'Şaraphane danışmanı'],
-  ['veri_analisti', 'Veri analisti'],
-  ['rapor_yazari', 'Rapor yazarı'],
-  ['kalite_kontrol', 'Kalite kontrol yardımcısı'],
-  ['kod_gelistirici', 'Kod geliştirici'],
-  ['hata_teshis', 'Hata teşhis uzmanı'],
-  ['dokumantasyon', 'Dokümantasyon yazarı'],
-  ['genel', 'Genel'],
+  'saraphane_danismani',
+  'veri_analisti',
+  'rapor_yazari',
+  'kalite_kontrol',
+  'kod_gelistirici',
+  'hata_teshis',
+  'dokumantasyon',
+  'genel',
 ] as const
 
-const ANALIZLER = [
-  ['stok_tahmin', 'Stok tükenme tahmini'],
-  ['bakim_tahmin', 'Bakım zamanı tahmini'],
-  ['rapor', 'Doğal dil raporu'],
-] as const
+// Etiketler çeviri sözlüğünden gelir: yapayzeka.analiz.<kod>
+const ANALIZLER = ['stok_tahmin', 'bakim_tahmin', 'rapor'] as const
 
 export default function YapayZeka() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const [gorev, setGorev] = useState<string>('saraphane_danismani')
   const [saglayiciKod, setSaglayiciKod] = useState('')
@@ -150,19 +150,16 @@ export default function YapayZeka() {
 
   return (
     <div className="space-y-5">
-      <SayfaBasligi
-        baslik="Yapay Zekâ Çalışma Merkezi"
-        aciklama="Yerel model (LM Studio), Claude ve NVIDIA sağlayıcıları tek arayüzde"
-      />
+      <SayfaBasligi baslik={t('yapayzeka.baslik')} aciklama={t('yapayzeka.aciklama')} />
 
       {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
       <div className="grid gap-5 xl:grid-cols-[300px_1fr]">
         {/* --------------------------------------------------------- sol panel */}
         <div className="space-y-4">
-          <Kart baslik="Sağlayıcı ve görev">
+          <Kart baslik={t('yapayzeka.kart.saglayici')}>
             <div className="space-y-3">
-              <Alan etiket="Sağlayıcı">
+              <Alan etiket={t('yapayzeka.alan.saglayici')}>
                 <select
                   className="girdi"
                   value={saglayiciKod}
@@ -171,21 +168,23 @@ export default function YapayZeka() {
                     setModel('')
                   }}
                 >
-                  <option value="">Otomatik (göreve göre)</option>
+                  <option value="">{t('yapayzeka.saglayici.otomatik')}</option>
                   {saglayicilar.data?.map((s) => (
                     <option key={s.provider_key} value={s.provider_key} disabled={!s.enabled}>
                       {s.display_name}
                       {s.privacy_level === 'yerel_only' ? ' 🔒' : ''}
-                      {!s.enabled ? ' (kapalı)' : ''}
+                      {!s.enabled ? ` (${t('yapayzeka.saglayici.kapali')})` : ''}
                     </option>
                   ))}
                 </select>
               </Alan>
 
               {aktifSaglayici && (aktifSaglayici.cached_models?.length ?? 0) > 0 && (
-                <Alan etiket="Model">
+                <Alan etiket={t('yapayzeka.alan.model')}>
                   <select className="girdi" value={model} onChange={(e) => setModel(e.target.value)}>
-                    <option value="">Varsayılan ({aktifSaglayici.default_model || '—'})</option>
+                    <option value="">
+                      {t('yapayzeka.model.varsayilan')} ({aktifSaglayici.default_model || '—'})
+                    </option>
                     {aktifSaglayici.cached_models.map((m) => (
                       <option key={m.id} value={m.id}>
                         {m.label ?? m.id}
@@ -195,11 +194,11 @@ export default function YapayZeka() {
                 </Alan>
               )}
 
-              <Alan etiket="Görev türü">
+              <Alan etiket={t('yapayzeka.alan.gorev')}>
                 <select className="girdi" value={gorev} onChange={(e) => setGorev(e.target.value)}>
-                  {GOREVLER.map(([k, ad]) => (
+                  {GOREVLER.map((k) => (
                     <option key={k} value={k}>
-                      {ad}
+                      {t(`yapayzeka.gorev.${k}`)}
                     </option>
                   ))}
                 </select>
@@ -218,18 +217,16 @@ export default function YapayZeka() {
                     <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   )}
                   <span>
-                    {harici
-                      ? 'Harici bulut sağlayıcı. Şaraphane verisi gönderilmeden önce kapsam onayınız istenir.'
-                      : 'Yerel model — veriler bilgisayardan çıkmaz.'}
+                    {harici ? t('yapayzeka.gizlilik.harici') : t('yapayzeka.gizlilik.yerel')}
                   </span>
                 </div>
               )}
             </div>
           </Kart>
 
-          <Kart baslik="Veri bağlamı" aciklama="Modele verilecek şaraphane kayıtları">
+          <Kart baslik={t('yapayzeka.kart.baglam')} aciklama={t('yapayzeka.kart.baglamaciklama')}>
             <div className="space-y-3">
-              <Alan etiket="Partiler">
+              <Alan etiket={t('yapayzeka.alan.partiler')}>
                 <select
                   className="girdi"
                   multiple
@@ -248,18 +245,18 @@ export default function YapayZeka() {
               </Alan>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={panoEkle} onChange={(e) => setPanoEkle(e.target.checked)} />
-                İşletme genel durumunu ekle
+                {t('yapayzeka.baglam.panoekle')}
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={ragKullan} onChange={(e) => setRagKullan(e.target.checked)} />
-                Doküman araması (RAG) kullan
+                {t('yapayzeka.baglam.rag')}
               </label>
             </div>
           </Kart>
 
-          <Kart baslik="Hazır analizler">
+          <Kart baslik={t('yapayzeka.kart.analiz')}>
             <div className="space-y-2">
-              {ANALIZLER.map(([k, ad]) => (
+              {ANALIZLER.map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -267,7 +264,7 @@ export default function YapayZeka() {
                   onClick={() => analiz.mutate(k)}
                   disabled={analiz.isPending}
                 >
-                  <Sparkles className="h-3.5 w-3.5" /> {ad}
+                  <Sparkles className="h-3.5 w-3.5" /> {t(`yapayzeka.analiz.${k}`)}
                 </button>
               ))}
             </div>
@@ -291,26 +288,29 @@ export default function YapayZeka() {
             <Kart
               baslik={
                 <span className="flex items-center gap-1.5">
-                  <Coins className="h-4 w-4" /> Kullanım (30 gün)
+                  <Coins className="h-4 w-4" /> {t('yapayzeka.kart.kullanim')}
                 </span>
               }
             >
               <div className="space-y-1 text-xs">
                 <p>
-                  Toplam istek: <strong>{kullanim.data.total_requests}</strong>
+                  {t('yapayzeka.kullanim.istek')} <strong>{kullanim.data.total_requests}</strong>
                 </p>
                 <p>
-                  Token: <strong>{sayi(kullanim.data.total_input_tokens, 0)}</strong> giriş /{' '}
-                  <strong>{sayi(kullanim.data.total_output_tokens, 0)}</strong> çıkış
+                  {t('yapayzeka.kullanim.token')}{' '}
+                  <strong>{sayi(kullanim.data.total_input_tokens, 0)}</strong>{' '}
+                  {t('yapayzeka.kullanim.giris')} /{' '}
+                  <strong>{sayi(kullanim.data.total_output_tokens, 0)}</strong>{' '}
+                  {t('yapayzeka.kullanim.cikis')}
                 </p>
                 <p>
-                  Tahmini maliyet:{' '}
+                  {t('yapayzeka.kullanim.maliyet')}{' '}
                   <strong>${kullanim.data.total_cost_usd?.toFixed(4) ?? '0.0000'}</strong>
                 </p>
                 {kullanim.data.by_provider?.map((p: Record<string, unknown>) => (
                   <p key={String(p.provider_key)} style={{ color: 'var(--metin-2)' }}>
-                    {String(p.display_name)}: {String(p.requests)} istek
-                    {Number(p.failed) > 0 && ` (${String(p.failed)} hata)`}
+                    {String(p.display_name)}: {String(p.requests)} {t('yapayzeka.kullanim.istekadet')}
+                    {Number(p.failed) > 0 && ` (${String(p.failed)} ${t('yapayzeka.kullanim.hataadet')})`}
                   </p>
                 ))}
               </div>
@@ -321,11 +321,11 @@ export default function YapayZeka() {
         {/* -------------------------------------------------------- sohbet */}
         <div className="space-y-4">
           <Kart
-            baslik="Sohbet"
+            baslik={t('yapayzeka.kart.sohbet')}
             aciklama={
               konusmaId
-                ? `Konuşma #${konusmaId}`
-                : 'Yeni bir görev başlatın — yanıtlar karar destek amaçlıdır'
+                ? `${t('yapayzeka.sohbet.konusmano')} #${konusmaId}`
+                : t('yapayzeka.sohbet.yenigorev')
             }
             sag={
               <select
@@ -333,7 +333,7 @@ export default function YapayZeka() {
                 value={konusmaId ?? ''}
                 onChange={(e) => setKonusmaId(e.target.value ? Number(e.target.value) : null)}
               >
-                <option value="">Yeni konuşma</option>
+                <option value="">{t('yapayzeka.sohbet.yenikonusma')}</option>
                 {konusmalar.data?.map((k) => (
                   <option key={String(k.id)} value={String(k.id)}>
                     {String(k.title).slice(0, 40)}
@@ -345,12 +345,9 @@ export default function YapayZeka() {
           >
             <div ref={kaydirmaRef} className="max-h-[52vh] min-h-64 space-y-3 overflow-y-auto p-4">
               {!konusmaId ? (
-                <Bos
-                  metin="Henüz konuşma seçilmedi."
-                  ipucu="Aşağıdan bir soru yazarak başlayın. Sağlayıcı kapalıysa sistem sizi bilgilendirir; uygulama çalışmaya devam eder."
-                />
+                <Bos metin={t('yapayzeka.bos.metin')} ipucu={t('yapayzeka.bos.ipucu')} />
               ) : mesajlar.isLoading ? (
-                <Yukleniyor />
+                <Yukleniyor metin={t('genel.yukleniyor')} />
               ) : (
                 mesajlar.data?.map((m) => (
                   <div
@@ -373,16 +370,19 @@ export default function YapayZeka() {
                       <p className="whitespace-pre-wrap">{m.content || m.error}</p>
                       {m.role === 'assistant' && (
                         <p className="mt-1.5 text-[10px] opacity-70">
-                          {m.model} · {m.input_tokens + m.output_tokens} token
-                          {m.latency_ms ? ` · ${(m.latency_ms / 1000).toFixed(1)} sn` : ''} ·{' '}
-                          {goreliZaman(m.created_at)}
+                          {m.model} · {m.input_tokens + m.output_tokens}{' '}
+                          {t('yapayzeka.sohbet.token')}
+                          {m.latency_ms
+                            ? ` · ${(m.latency_ms / 1000).toFixed(1)} ${t('yapayzeka.sohbet.saniye')}`
+                            : ''}{' '}
+                          · {goreliZaman(m.created_at)}
                         </p>
                       )}
                     </div>
                   </div>
                 ))
               )}
-              {gonder.isPending && <Yukleniyor metin="Model yanıtlıyor…" />}
+              {gonder.isPending && <Yukleniyor metin={t('yapayzeka.sohbet.yanitliyor')} />}
             </div>
 
             <form
@@ -393,7 +393,7 @@ export default function YapayZeka() {
               <textarea
                 className="girdi resize-none"
                 rows={2}
-                placeholder="Örn: PRT-2025-0002 partisinde uçucu asitlik yükseliyor, ne yapmalıyım?"
+                placeholder={t('yapayzeka.sohbet.yertutucu')}
                 value={mesaj}
                 onChange={(e) => setMesaj(e.target.value)}
                 onKeyDown={(e) => {
@@ -408,21 +408,25 @@ export default function YapayZeka() {
                 className="dugme dugme-birincil self-end"
                 disabled={gonder.isPending || !mesaj.trim()}
               >
-                <Send className="h-4 w-4" /> Gönder
+                <Send className="h-4 w-4" /> {t('yapayzeka.dugme.gonder')}
               </button>
             </form>
           </Kart>
 
           <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
-            Yapay zekâ çıktıları <strong>karar destek</strong> niteliğindedir. Kritik üretim
-            değerleri yapay zekâ tarafından değiştirilemez; her değişiklik yetkili kullanıcı onayı
-            gerektirir.
+            {t('yapayzeka.uyari.oncesi')} <strong>{t('yapayzeka.uyari.vurgu')}</strong>{' '}
+            {t('yapayzeka.uyari.sonrasi')}
           </p>
         </div>
       </div>
 
       {/* --------------------------------------------------- veri kapsamı onayı */}
-      <Kip acik={kapsamAcik} baslik="Gönderilecek veri kapsamı" onKapat={() => setKapsamAcik(false)} genis>
+      <Kip
+        acik={kapsamAcik}
+        baslik={t('yapayzeka.kapsam.baslik')}
+        onKapat={() => setKapsamAcik(false)}
+        genis
+      >
         {kapsam && (
           <div className="space-y-4">
             <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
@@ -433,10 +437,10 @@ export default function YapayZeka() {
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Tür</th>
-                  <th>Kod</th>
-                  <th>Ad</th>
-                  <th>Gönderilecek alanlar</th>
+                  <th>{t('yapayzeka.kapsam.tur')}</th>
+                  <th>{t('yapayzeka.kapsam.kod')}</th>
+                  <th>{t('yapayzeka.kapsam.ad')}</th>
+                  <th>{t('yapayzeka.kapsam.alanlar')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -452,13 +456,13 @@ export default function YapayZeka() {
             </table>
 
             <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-              Yaklaşık {sayi(kapsam.approx_chars as number, 0)} karakter gönderilecek. Hassas veriler
-              için yerel modeli (LM Studio) tercih edebilirsiniz.
+              {t('yapayzeka.kapsam.yaklasik')} {sayi(kapsam.approx_chars as number, 0)}{' '}
+              {t('yapayzeka.kapsam.karakter')}
             </p>
 
             <div className="flex justify-end gap-2">
               <button type="button" className="dugme dugme-ikincil" onClick={() => setKapsamAcik(false)}>
-                Vazgeç
+                {t('genel.iptal')}
               </button>
               <button
                 type="button"
@@ -466,7 +470,7 @@ export default function YapayZeka() {
                 onClick={() => gonder.mutate(true)}
                 disabled={gonder.isPending}
               >
-                Onaylıyorum, gönder
+                {t('yapayzeka.kapsam.onayla')}
               </button>
             </div>
           </div>

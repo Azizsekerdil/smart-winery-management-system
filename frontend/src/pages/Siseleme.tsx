@@ -6,6 +6,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, sayi, yuzde } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Emir {
@@ -31,6 +32,7 @@ interface Emir {
 }
 
 export default function Siseleme() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [emirAcik, setEmirAcik] = useState(false)
@@ -130,12 +132,12 @@ export default function Siseleme() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Şişeleme ve Paketleme"
-        aciklama="Şişeleme emirleri, hat takibi, LOT numarası ve etiket önizleme"
+        baslik={t('siseleme.baslik')}
+        aciklama={t('siseleme.aciklama')}
         eylemler={
           yetkiVar('bottling:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setEmirAcik(true)}>
-              <Plus className="h-4 w-4" /> Şişeleme emri
+              <Plus className="h-4 w-4" /> {t('siseleme.dugme.emir')}
             </button>
           ) : null
         }
@@ -145,13 +147,17 @@ export default function Siseleme() {
 
       <Tablo
         sutunlar={[
-          { anahtar: 'code', baslik: 'Emir', genislik: '130px' },
-          { anahtar: 'product_name', baslik: 'Ürün' },
-          { anahtar: 'lot_number', baslik: 'LOT no', hucre: (r) => <span className="font-mono text-xs">{r.lot_number}</span> },
-          { anahtar: 'lot_code', baslik: 'Parti', hucre: (r) => r.lot_code ?? '—' },
+          { anahtar: 'code', baslik: t('siseleme.tablo.emir'), genislik: '130px' },
+          { anahtar: 'product_name', baslik: t('siseleme.tablo.urun') },
+          {
+            anahtar: 'lot_number',
+            baslik: t('siseleme.tablo.lotno'),
+            hucre: (r) => <span className="font-mono text-xs">{r.lot_number}</span>,
+          },
+          { anahtar: 'lot_code', baslik: t('siseleme.tablo.parti'), hucre: (r) => r.lot_code ?? '—' },
           {
             anahtar: 'status',
-            baslik: 'Durum',
+            baslik: t('siseleme.tablo.durum'),
             hucre: (r) => (
               <Rozet
                 seviye={
@@ -162,25 +168,40 @@ export default function Siseleme() {
               </Rozet>
             ),
           },
-          { anahtar: 'planned_bottles', baslik: 'Planlanan', sagaYasli: true, hucre: (r) => sayi(r.planned_bottles, 0) },
-          { anahtar: 'produced_bottles', baslik: 'Üretilen', sagaYasli: true, hucre: (r) => sayi(r.produced_bottles, 0) },
+          {
+            anahtar: 'planned_bottles',
+            baslik: t('siseleme.tablo.planlanan'),
+            sagaYasli: true,
+            hucre: (r) => sayi(r.planned_bottles, 0),
+          },
+          {
+            anahtar: 'produced_bottles',
+            baslik: t('siseleme.tablo.uretilen'),
+            sagaYasli: true,
+            hucre: (r) => sayi(r.produced_bottles, 0),
+          },
           {
             anahtar: 'yield_percent',
-            baslik: 'Verim',
+            baslik: t('siseleme.tablo.verim'),
             sagaYasli: true,
             hucre: (r) => (r.produced_bottles ? yuzde(r.yield_percent, 0) : '—'),
           },
           {
             anahtar: 'scrap_percent',
-            baslik: 'Fire',
+            baslik: t('siseleme.tablo.fire'),
             sagaYasli: true,
             gizleKucuk: true,
             hucre: (r) => (r.produced_bottles ? yuzde(r.scrap_percent, 2) : '—'),
           },
-          { anahtar: 'line_code', baslik: 'Hat', gizleKucuk: true, hucre: (r) => r.line_code ?? '—' },
+          {
+            anahtar: 'line_code',
+            baslik: t('siseleme.tablo.hat'),
+            gizleKucuk: true,
+            hucre: (r) => r.line_code ?? '—',
+          },
           {
             anahtar: 'islem',
-            baslik: 'İşlem',
+            baslik: t('siseleme.tablo.islem'),
             hucre: (r) => (
               <div className="flex gap-1">
                 {yetkiVar('bottling:write') && r.status === 'planlandi' && (
@@ -191,7 +212,7 @@ export default function Siseleme() {
                       e.stopPropagation()
                       void hatBaslat(r.id)
                     }}
-                    title="Hattı başlat"
+                    title={t('siseleme.dugme.hatbaslat')}
                   >
                     <Play className="h-3.5 w-3.5" />
                   </button>
@@ -205,7 +226,7 @@ export default function Siseleme() {
                       setBitirId(r.id)
                       setBitir({ ...bitir, produced_bottles: String(r.planned_bottles) })
                     }}
-                    title="Şişelemeyi bitir"
+                    title={t('siseleme.dugme.bitir')}
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   </button>
@@ -217,7 +238,7 @@ export default function Siseleme() {
                     e.stopPropagation()
                     setEtiketId(r.id)
                   }}
-                  title="Etiket önizleme"
+                  title={t('siseleme.dugme.etiket')}
                 >
                   <Tag className="h-3.5 w-3.5" />
                 </button>
@@ -227,7 +248,7 @@ export default function Siseleme() {
                   rel="noreferrer"
                   className="dugme dugme-ikincil px-2 py-1"
                   onClick={(e) => e.stopPropagation()}
-                  title="QR kodu"
+                  title={t('siseleme.dugme.qr')}
                 >
                   <QrCode className="h-3.5 w-3.5" />
                 </a>
@@ -243,24 +264,24 @@ export default function Siseleme() {
         onSayfa={liste.setSayfa}
         arama={liste.arama}
         onArama={liste.setArama}
-        bosMetin="Şişeleme emri yok."
-        bosIpucu="Şişelemeye hazır bir parti seçerek emir oluşturun."
+        bosMetin={t('siseleme.bos.kayit')}
+        bosIpucu={t('siseleme.bos.ipucu')}
       />
 
       {/* ---------------------------------------------------------- emir formu */}
-      <Kip acik={emirAcik} baslik="Şişeleme emri oluştur" onKapat={() => setEmirAcik(false)} genis>
+      <Kip acik={emirAcik} baslik={t('siseleme.kip.emir')} onKapat={() => setEmirAcik(false)} genis>
         <form onSubmit={emirOlustur} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Parti" gerekli>
+            <Alan etiket={t('siseleme.alan.parti')} gerekli>
               <select
                 className="girdi"
                 value={emir.lot_id}
                 onChange={(e) => setEmir({ ...emir, lot_id: e.target.value })}
                 required
               >
-                <option value="">Seçiniz…</option>
+                <option value="">{t('siseleme.secim.seciniz')}</option>
                 {partiSecenek.data?.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.ad} — {String(p.ham.name)} ({sayi(Number(p.ham.volume_l), 0)} L)
@@ -268,7 +289,7 @@ export default function Siseleme() {
                 ))}
               </select>
             </Alan>
-            <Alan etiket="Ürün adı" gerekli>
+            <Alan etiket={t('siseleme.alan.urunadi')} gerekli>
               <input
                 className="girdi"
                 value={emir.product_name}
@@ -280,7 +301,7 @@ export default function Siseleme() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
-            <Alan etiket="Planlanan şişe" gerekli>
+            <Alan etiket={t('siseleme.alan.planlanansise')} gerekli>
               <input
                 className="girdi"
                 type="number"
@@ -290,7 +311,7 @@ export default function Siseleme() {
                 required
               />
             </Alan>
-            <Alan etiket="Şişe hacmi (ml)">
+            <Alan etiket={t('siseleme.alan.sisehacmi')}>
               <input
                 className="girdi"
                 type="number"
@@ -298,7 +319,7 @@ export default function Siseleme() {
                 onChange={(e) => setEmir({ ...emir, bottle_volume_ml: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Koli adedi">
+            <Alan etiket={t('siseleme.alan.koliadedi')}>
               <input
                 className="girdi"
                 type="number"
@@ -306,7 +327,7 @@ export default function Siseleme() {
                 onChange={(e) => setEmir({ ...emir, bottles_per_case: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Hat kodu">
+            <Alan etiket={t('siseleme.alan.hatkodu')}>
               <input
                 className="girdi"
                 value={emir.line_code}
@@ -315,15 +336,15 @@ export default function Siseleme() {
             </Alan>
           </div>
 
-          <p className="text-xs font-medium">Ambalaj bileşenleri (stoktan düşülecektir)</p>
+          <p className="text-xs font-medium">{t('siseleme.ambalaj.baslik')}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {(
               [
-                ['bottle_item_id', 'Şişe'],
-                ['closure_item_id', 'Mantar / kapak'],
-                ['capsule_item_id', 'Kapsül'],
-                ['label_item_id', 'Etiket'],
-                ['case_item_id', 'Koli'],
+                ['bottle_item_id', t('siseleme.ambalaj.sise')],
+                ['closure_item_id', t('siseleme.ambalaj.mantar')],
+                ['capsule_item_id', t('siseleme.ambalaj.kapsul')],
+                ['label_item_id', t('siseleme.ambalaj.etiket')],
+                ['case_item_id', t('siseleme.ambalaj.koli')],
               ] as const
             ).map(([alan, ad]) => (
               <Alan key={alan} etiket={ad}>
@@ -343,7 +364,7 @@ export default function Siseleme() {
                 </select>
               </Alan>
             ))}
-            <Alan etiket="Barkod">
+            <Alan etiket={t('siseleme.alan.barkod')}>
               <input
                 className="girdi"
                 value={emir.barcode}
@@ -355,24 +376,24 @@ export default function Siseleme() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setEmirAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Emri oluştur
+              {t('siseleme.dugme.emirolustur')}
             </button>
           </div>
         </form>
       </Kip>
 
       {/* --------------------------------------------------------- hat bitirme */}
-      <Kip acik={bitirId !== null} baslik="Şişelemeyi bitir" onKapat={() => setBitirId(null)}>
+      <Kip acik={bitirId !== null} baslik={t('siseleme.kip.bitir')} onKapat={() => setBitirId(null)}>
         <form onSubmit={hatBitir} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-            Bitirme işlemi ambalaj stoğunu düşer, bitmiş ürünü depoya alır ve parti hacmini günceller.
+            {t('siseleme.bitir.not')}
           </p>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Alan etiket="Üretilen şişe" gerekli>
+            <Alan etiket={t('siseleme.alan.uretilensise')} gerekli>
               <input
                 className="girdi"
                 type="number"
@@ -382,7 +403,7 @@ export default function Siseleme() {
                 required
               />
             </Alan>
-            <Alan etiket="Red edilen">
+            <Alan etiket={t('siseleme.alan.rededilen')}>
               <input
                 className="girdi"
                 type="number"
@@ -391,7 +412,7 @@ export default function Siseleme() {
                 onChange={(e) => setBitir({ ...bitir, rejected_bottles: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Fire (L)">
+            <Alan etiket={t('siseleme.alan.fire')}>
               <input
                 className="girdi"
                 type="number"
@@ -402,13 +423,13 @@ export default function Siseleme() {
               />
             </Alan>
           </div>
-          <Alan etiket="Hedef depo">
+          <Alan etiket={t('siseleme.alan.hedefdepo')}>
             <select
               className="girdi"
               value={bitir.target_warehouse_id}
               onChange={(e) => setBitir({ ...bitir, target_warehouse_id: e.target.value })}
             >
-              <option value="">Varsayılan depo</option>
+              <option value="">{t('siseleme.secim.varsayilandepo')}</option>
               {depoSecenek.data?.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.ad}
@@ -422,9 +443,9 @@ export default function Siseleme() {
               checked={bitir.qc_passed}
               onChange={(e) => setBitir({ ...bitir, qc_passed: e.target.checked })}
             />
-            Kalite kontrolünden geçti
+            {t('siseleme.onay.kalitekontrol')}
           </label>
-          <Alan etiket="Kalite notu">
+          <Alan etiket={t('siseleme.alan.kalitenotu')}>
             <textarea
               className="girdi"
               rows={2}
@@ -434,17 +455,17 @@ export default function Siseleme() {
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setBitirId(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Şişelemeyi tamamla
+              {t('siseleme.dugme.tamamla')}
             </button>
           </div>
         </form>
       </Kip>
 
       {/* ------------------------------------------------------ etiket önizleme */}
-      <Kip acik={etiketId !== null} baslik="Etiket önizleme" onKapat={() => setEtiketId(null)}>
+      <Kip acik={etiketId !== null} baslik={t('siseleme.kip.etiket')} onKapat={() => setEtiketId(null)}>
         {onizleme.isLoading ? (
           <Yukleniyor />
         ) : onizleme.data ? (
@@ -477,8 +498,7 @@ export default function Siseleme() {
               )}
             </div>
             <p className="text-center text-[11px]" style={{ color: 'var(--metin-2)' }}>
-              Bu önizleme yasal etiket gerekliliklerinin tamamını içermez; basımdan önce mevzuata
-              göre kontrol edilmelidir.
+              {t('siseleme.etiket.uyari')}
             </p>
           </div>
         ) : null}

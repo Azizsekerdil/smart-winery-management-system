@@ -7,6 +7,7 @@ import { Grafik } from '@/components/Grafik'
 import { Bos, HataKutusu, Kart, Rozet, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api, hataMesaji } from '@/lib/api'
 import { ASAMA_ETIKET, etiket, para, sayi, tarihSaat, yuzde } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 
 interface Dugum {
   kind: string
@@ -31,15 +32,8 @@ const TUR_RENK: Record<string, string> = {
   siseleme: '#2e8b6f',
 }
 
-const TUR_AD: Record<string, string> = {
-  uzum_kabul: 'Üzüm kabulü',
-  parti: 'Parti',
-  tank: 'Tank',
-  fici: 'Fıçı',
-  siseleme: 'Şişeleme',
-}
-
 export default function PartiDetay() {
+  const t = useCeviri()
   const { id } = useParams<{ id: string }>()
   const [yon, setYon] = useState<'tam' | 'geri' | 'ileri'>('tam')
 
@@ -84,6 +78,15 @@ export default function PartiDetay() {
   if (parti.isLoading) return <Yukleniyor />
   if (parti.error) return <HataKutusu mesaj={hataMesaji(parti.error)} />
   const p = parti.data
+
+  // Çizge düğüm türlerinin görünen adları
+  const TUR_AD: Record<string, string> = {
+    uzum_kabul: t('partidetay.tur.kabul'),
+    parti: t('partidetay.tur.parti'),
+    tank: t('partidetay.tur.tank'),
+    fici: t('partidetay.tur.fici'),
+    siseleme: t('partidetay.tur.siseleme'),
+  }
 
   // Çizge verisi -> ECharts graph
   const dugumler = izleme.data?.nodes ?? []
@@ -148,12 +151,12 @@ export default function PartiDetay() {
   return (
     <div className="space-y-5">
       <Link to="/partiler" className="inline-flex items-center gap-1 text-sm" style={{ color: 'var(--vurgu)' }}>
-        <ArrowLeft className="h-4 w-4" /> Partiler
+        <ArrowLeft className="h-4 w-4" /> {t('partidetay.gerilink')}
       </Link>
 
       <SayfaBasligi
         baslik={`${p.code} — ${p.name}`}
-        aciklama={`${p.vintage_year} rekoltesi · ${etiket(p.wine_type)} · ${p.variety_name ?? 'kupaj'}`}
+        aciklama={`${p.vintage_year} ${t('partidetay.rekoltesi')} · ${etiket(p.wine_type)} · ${p.variety_name ?? t('partidetay.kupaj')}`}
         eylemler={
           <a
             href={`/api/v1/lots/${id}/qr.png`}
@@ -161,19 +164,22 @@ export default function PartiDetay() {
             rel="noreferrer"
             className="dugme dugme-ikincil"
           >
-            <QrCode className="h-4 w-4" /> QR kodu
+            <QrCode className="h-4 w-4" /> {t('partidetay.qrkodu')}
           </a>
         }
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {[
-          { ad: 'Aşama', deger: ASAMA_ETIKET[p.stage] ?? p.stage },
-          { ad: 'Durum', deger: etiket(p.status) },
-          { ad: 'Hacim', deger: `${sayi(p.volume_l, 0)} L` },
-          { ad: 'Tank', deger: p.tank_code ?? '—' },
-          { ad: 'pH', deger: sayi(p.current_ph, 2) },
-          { ad: 'Alkol', deger: p.current_alcohol ? `${sayi(p.current_alcohol, 1)} %vol` : '—' },
+          { ad: t('partidetay.ozet.asama'), deger: ASAMA_ETIKET[p.stage] ?? p.stage },
+          { ad: t('partidetay.ozet.durum'), deger: etiket(p.status) },
+          { ad: t('partidetay.ozet.hacim'), deger: `${sayi(p.volume_l, 0)} L` },
+          { ad: t('partidetay.ozet.tank'), deger: p.tank_code ?? '—' },
+          { ad: t('partidetay.ozet.ph'), deger: sayi(p.current_ph, 2) },
+          {
+            ad: t('partidetay.ozet.alkol'),
+            deger: p.current_alcohol ? `${sayi(p.current_alcohol, 1)} %vol` : '—',
+          },
         ].map((k) => (
           <div key={k.ad} className="kart p-3">
             <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
@@ -189,10 +195,10 @@ export default function PartiDetay() {
           baslik={
             <span className="flex items-center gap-1.5">
               <Sparkles className="h-4 w-4" style={{ color: 'var(--vurgu)' }} />
-              Risk değerlendirmesi
+              {t('partidetay.risk.baslik')}
             </span>
           }
-          aciklama="Yerel sayısal analiz · karar destek amaçlıdır"
+          aciklama={t('partidetay.risk.aciklama')}
         >
           <div className="flex items-start gap-2">
             <Rozet seviye={risk.data.severity}>{risk.data.numeric?.risk}</Rozet>
@@ -205,19 +211,19 @@ export default function PartiDetay() {
       <Kart
         baslik={
           <span className="flex items-center gap-1.5">
-            <GitBranch className="h-4 w-4" /> İzlenebilirlik çizgesi
+            <GitBranch className="h-4 w-4" /> {t('partidetay.izleme.baslik')}
           </span>
         }
-        aciklama="Düğümleri sürükleyebilir, tekerlekle yakınlaştırabilirsiniz"
+        aciklama={t('partidetay.izleme.aciklama')}
         sag={
           <select
             className="girdi w-auto py-1 text-xs"
             value={yon}
             onChange={(e) => setYon(e.target.value as 'tam' | 'geri' | 'ileri')}
           >
-            <option value="tam">Tam izleme</option>
-            <option value="geri">Geriye (kaynağa)</option>
-            <option value="ileri">İleriye (ürüne)</option>
+            <option value="tam">{t('partidetay.izleme.tam')}</option>
+            <option value="geri">{t('partidetay.izleme.geri')}</option>
+            <option value="ileri">{t('partidetay.izleme.ileri')}</option>
           </select>
         }
       >
@@ -225,8 +231,8 @@ export default function PartiDetay() {
           <Yukleniyor />
         ) : dugumler.length <= 1 ? (
           <Bos
-            metin="Henüz bağlantı kaydı yok."
-            ipucu="Transfer, kupaj veya şişeleme işlemi yapıldıkça çizge oluşur."
+            metin={t('partidetay.izleme.bos')}
+            ipucu={t('partidetay.izleme.bosipucu')}
           />
         ) : (
           <>
@@ -244,11 +250,11 @@ export default function PartiDetay() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* -------------------------------------------------------- zaman çizelgesi */}
-        <Kart baslik="İşlem geçmişi" govdeSinif="p-0">
+        <Kart baslik={t('partidetay.gecmis.baslik')} govdeSinif="p-0">
           {zaman.isLoading ? (
             <Yukleniyor />
           ) : (zaman.data?.length ?? 0) === 0 ? (
-            <Bos metin="Kayıt yok." />
+            <Bos metin={t('partidetay.gecmis.bos')} />
           ) : (
             <ol className="max-h-96 divide-y overflow-y-auto" style={{ borderColor: 'var(--kenar)' }}>
               {zaman.data?.map((o, i) => (
@@ -274,29 +280,29 @@ export default function PartiDetay() {
         </Kart>
 
         {/* --------------------------------------------------------------- maliyet */}
-        <Kart baslik="Maliyet dökümü" aciklama="Varsayılan dolaylı gider oranlarıyla">
+        <Kart baslik={t('partidetay.maliyet.baslik')} aciklama={t('partidetay.maliyet.aciklama')}>
           {maliyet.isLoading ? (
             <Yukleniyor />
           ) : maliyet.error ? (
-            <Bos metin="Maliyet görüntüleme yetkiniz yok." />
+            <Bos metin={t('partidetay.maliyet.yetkiyok')} />
           ) : maliyet.data ? (
             <>
               <div className="mb-4 grid grid-cols-3 gap-3">
                 <div>
                   <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                    Toplam maliyet
+                    {t('partidetay.maliyet.toplam')}
                   </p>
                   <p className="text-lg font-semibold">{para(maliyet.data.total_cost)}</p>
                 </div>
                 <div>
                   <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                    Litre başı
+                    {t('partidetay.maliyet.litrebasi')}
                   </p>
                   <p className="text-lg font-semibold">{para(maliyet.data.cost_per_liter)}</p>
                 </div>
                 <div>
                   <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                    Fire
+                    {t('partidetay.maliyet.fire')}
                   </p>
                   <p className="text-lg font-semibold">{yuzde(maliyet.data.loss_percent)}</p>
                 </div>
@@ -315,12 +321,12 @@ export default function PartiDetay() {
                       label: { show: false },
                       itemStyle: { borderRadius: 5, borderWidth: 2 },
                       data: [
-                        { name: 'Üzüm', value: maliyet.data.grape_cost },
-                        { name: 'Katkı', value: maliyet.data.additive_cost },
-                        { name: 'Ambalaj', value: maliyet.data.packaging_cost },
-                        { name: 'İşçilik', value: maliyet.data.labor_cost },
-                        { name: 'Enerji', value: maliyet.data.energy_cost },
-                        { name: 'Genel gider', value: maliyet.data.overhead_cost },
+                        { name: t('partidetay.maliyet.uzum'), value: maliyet.data.grape_cost },
+                        { name: t('partidetay.maliyet.katki'), value: maliyet.data.additive_cost },
+                        { name: t('partidetay.maliyet.ambalaj'), value: maliyet.data.packaging_cost },
+                        { name: t('partidetay.maliyet.iscilik'), value: maliyet.data.labor_cost },
+                        { name: t('partidetay.maliyet.enerji'), value: maliyet.data.energy_cost },
+                        { name: t('partidetay.maliyet.genelgider'), value: maliyet.data.overhead_cost },
                       ].filter((x) => x.value > 0),
                     },
                   ],

@@ -10,7 +10,8 @@ from sqlalchemy import or_, select
 from app.core.audit import record_audit
 from app.core.config import settings
 from app.core.deps import CurrentUser, SessionDep
-from app.core.permissions import ROLE_LABELS_TR, permissions_for
+from app.core.i18n import dil_sec
+from app.core.permissions import permissions_for, rol_etiketleri
 from app.core.security import (
     TokenError,
     create_token,
@@ -36,12 +37,15 @@ from app.schemas.common import Message
 router = APIRouter(prefix="/auth", tags=["Kimlik Doğrulama"])
 
 
-def _user_detail(user: User) -> UserDetail:
+def _user_detail(user: User, request: Request | None = None) -> UserDetail:
     perms = sorted(permissions_for(user.roles or []))
+    # Rol adlari `Accept-Language` basligina gore secilir; arayuz Ingilizce
+    # secildiginde bu etiketler Turkce kalirsa ekran yarim cevrilmis gorunur.
+    etiketler = rol_etiketleri(dil_sec(request))
     return UserDetail(
         **UserOut.model_validate(user).model_dump(),
         permissions=perms,
-        role_labels=[ROLE_LABELS_TR.get(r, r) for r in (user.roles or [])],
+        role_labels=[etiketler.get(r, r) for r in (user.roles or [])],
     )
 
 
@@ -203,8 +207,8 @@ async def logout(
 
 
 @router.get("/me", response_model=UserDetail, summary="Oturumdaki kullanıcı")
-async def me(user: CurrentUser) -> UserDetail:
-    return _user_detail(user)
+async def me(request: Request, user: CurrentUser) -> UserDetail:
+    return _user_detail(user, request)
 
 
 @router.post("/change-password", response_model=Message, summary="Parola değiştir")
@@ -245,7 +249,7 @@ async def change_password(
 
 @router.patch("/preferences", response_model=UserDetail, summary="Dil / tema tercihi")
 async def update_preferences(
-    payload: PreferencesUpdate, session: SessionDep, user: CurrentUser
+    payload: PreferencesUpdate, request: Request, session: SessionDep, user: CurrentUser
 ) -> UserDetail:
     if payload.locale:
         user.locale = payload.locale
@@ -253,4 +257,4 @@ async def update_preferences(
         user.theme = payload.theme
     await session.commit()
     await session.refresh(user)
-    return _user_detail(user)
+    return _user_detail(user, request)

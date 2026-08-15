@@ -16,6 +16,22 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - `tests/test_ratelimit.py` — hız sınırı kapsamlandırması (15 test)
 - `tests/test_sandbox_kacis.py` — kapatılan sandbox kaçış yolları (23 test)
 
+- **Tam iki dilli arayüz (Türkçe / İngilizce)** — tüm sayfalar, bileşenler,
+  tablo başlıkları, boş durum metinleri, erişilebilirlik etiketleri ve
+  durum/aşama sözlükleri çeviri katmanına taşındı. Tarih ve sayı biçimi aktif
+  dile göre (`tr-TR` / `en-US`); para birimi TRY kalır.
+  Sunucu tarafında rol adları ve yetki açıklamaları `Accept-Language` başlığına
+  göre döner (`core/i18n.py`) — aksi hâlde İngilizce arayüzde bu etiketler
+  Türkçe kalırdı. `tests/test_ceviri_butunlugu.py` iki sözlüğün anahtar
+  kümesinin aynı kalmasını ve kodda çağrılan her anahtarın tanımlı olmasını
+  zorunlu tutar; eksik çeviri sessizce ekrana düşmez.
+- **Eğitim ve Kullanım Kılavuzu modülü** — rol bazlı, adım adım modüller; her
+  adım gerçek ekrana bağlantı verir, sonunda çoktan seçmeli sınav vardır.
+  İlerleme sunucuda saklanır (`training_progress` tablosu + Alembic göçü):
+  kullanıcı yalnızca kendi kaydını görür ve yazar, yöneticiler ekip özetini
+  görür — gıda güvenliği denetiminde "personel eğitildi mi" sorusunun cevabı.
+  Geçme notu %70; tekrar denemek daha düşük puanla kazanılmış başarıyı silmez.
+  İçerik iki dilli ve uygulamayla birlikte gelir (çevrimdışı çalışır).
 - **İstatistik raporlama sistemi** — sekiz konu: bağ/hasat (parsel bazlı
   kg/dekar verimi, hedef Brix karşılaştırması), üzümden şişeye kayıp zinciri,
   fermantasyon süreleri, laboratuvar spesifikasyon dışı oranı ve onay döngüsü,

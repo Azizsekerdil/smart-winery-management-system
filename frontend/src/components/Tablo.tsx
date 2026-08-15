@@ -2,6 +2,7 @@
 import clsx from 'clsx'
 import { ChevronLeft, ChevronRight, Search } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { useCeviri } from '@/lib/i18n'
 import { Bos, Yukleniyor } from './Ortak'
 
 export interface Sutun<T> {
@@ -41,14 +42,16 @@ export function Tablo<T>({
   onSayfa,
   arama,
   onArama,
-  aramaIpucu = 'Ara…',
+  aramaIpucu,
   onSatirTikla,
   bosMetin,
   bosIpucu,
   ustBar,
   anahtarAl,
 }: Props<T>) {
+  const t = useCeviri()
   const sonSayfa = toplam ? Math.max(1, Math.ceil(toplam / sayfaBoyu)) : 1
+  const aramaMetni = aramaIpucu ?? t('genel.ara')
 
   return (
     <div className="kart overflow-hidden">
@@ -65,10 +68,10 @@ export function Tablo<T>({
               />
               <input
                 className="girdi pl-8"
-                placeholder={aramaIpucu}
+                placeholder={aramaMetni}
                 value={arama ?? ''}
                 onChange={(e) => onArama(e.target.value)}
-                aria-label={aramaIpucu}
+                aria-label={aramaMetni}
               />
             </div>
           )}
@@ -138,7 +141,8 @@ export function Tablo<T>({
           style={{ borderColor: 'var(--kenar)', color: 'var(--metin-2)' }}
         >
           <span>
-            Toplam <strong>{toplam}</strong> kayıt · sayfa {sayfa}/{sonSayfa}
+            {t('genel.toplam')} <strong>{toplam}</strong> {t('tablo.sayfalama.kayit')} ·{' '}
+            {t('tablo.sayfalama.sayfa')} {sayfa}/{sonSayfa}
           </span>
           <div className="flex gap-1">
             <button
@@ -146,7 +150,7 @@ export function Tablo<T>({
               className="dugme dugme-ikincil px-2 py-1"
               disabled={sayfa <= 1}
               onClick={() => onSayfa(sayfa - 1)}
-              aria-label="Önceki sayfa"
+              aria-label={t('tablo.sayfalama.onceki')}
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -155,7 +159,7 @@ export function Tablo<T>({
               className="dugme dugme-ikincil px-2 py-1"
               disabled={sayfa >= sonSayfa}
               onClick={() => onSayfa(sayfa + 1)}
-              aria-label="Sonraki sayfa"
+              aria-label={t('tablo.sayfalama.sonraki')}
             >
               <ChevronRight className="h-4 w-4" />
             </button>

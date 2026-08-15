@@ -2,7 +2,7 @@
 
 Bağdan gelen üzümün kabulünden şarabın fermantasyonuna, laboratuvar kontrollerinden
 fıçılamaya, şişelemeden stok ve sevkiyata kadar tüm süreci yöneten, **Windows üzerinde
-çalışan, Türkçe arayüzlü** üretime hazır bir üretim yönetim sistemi.
+çalışan, Türkçe ve İngilizce arayüzlü** üretime hazır bir üretim yönetim sistemi.
 
 Sistem üç farklı yapay zekâ sağlayıcısını (yerel **LM Studio**, **Claude**, **NVIDIA Build**)
 ortak bir soyutlama katmanı üzerinden kullanır; hassas veriler öncelikle **yerel modelle**
@@ -16,11 +16,15 @@ işlenir ve dış servise veri gönderilmeden önce kullanıcı onayı istenir.
 - [Sistem gereksinimleri](#sistem-gereksinimleri)
 - [Kurulum](#kurulum)
 - [İlk çalıştırma](#i̇lk-çalıştırma)
+- [Masaüstü uygulaması](#masaüstü-uygulaması)
+- [MSI kurulum paketi](#msi-kurulum-paketi)
 - [LM Studio kurulumu](#lm-studio-kurulumu-yerel-yapay-zekâ)
 - [Claude API yapılandırması](#claude-api-yapılandırması)
 - [NVIDIA Build API yapılandırması](#nvidia-build-api-yapılandırması)
 - [Güvenlik](#güvenlik)
 - [Testler](#testler)
+- [Dil desteği](#dil-desteği)
+- [Eğitim ve Kullanım Kılavuzu](#eğitim-ve-kullanım-kılavuzu)
 - [Yedekleme](#yedekleme)
 - [GitHub iş akışı](#github-iş-akışı)
 - [Ekran görüntüleri](#ekran-görüntüleri)
@@ -404,6 +408,49 @@ adres), parti izlenebilirliği, harici veri paylaşımı onayı ve AI terminali 
 > çağrıları için `scripts\ai-saglayici-test.py` ayrıca ve bilinçli olarak çalıştırılır.
 
 Güncel sonuçlar: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
+
+---
+
+## Dil desteği
+
+Arayüz **tamamen iki dillidir**: üst çubuktaki dil seçicisinden Türkçe/İngilizce
+arasında anında geçilir, tercih tarayıcıda saklanır.
+
+| Katman | Davranış |
+|---|---|
+| Arayüz metinleri | `frontend/src/lib/ceviriler/{tr,en}.ts` — anahtar bazlı sözlük |
+| Durum/aşama etiketleri | `lib/bicim.ts` içinde iki dilli sözlük |
+| Tarih ve sayı biçimi | Aktif dile göre `tr-TR` / `en-US`; para birimi **TRY** kalır (işletmenin muhasebe birimi dilden bağımsızdır) |
+| Sunucu etiketleri | Rol adları ve yetki açıklamaları `Accept-Language` başlığına göre döner |
+
+Yeni dil eklemek için `ceviriler/` altına üçüncü bir sözlük yazıp `i18n.ts`
+içindeki `SOZLUKLER` haritasına eklemek yeterlidir; harici bir i18n kütüphanesi
+bilinçli olarak kullanılmadı.
+
+> **Bilinen sınır:** Sunucudan gelen **hata mesajları** Türkçedir. Bunlar
+> yüzlerce noktada üretilen doğrulama ve iş kuralı metinleridir; çevrilmeleri
+> ayrı bir iş olarak planlanmıştır. Normal kullanımda görünen tüm etiketler
+> iki dillidir.
+
+`tests/test_ceviri_butunlugu.py` iki sözlüğün anahtar kümesinin aynı kalmasını,
+boş çeviri olmamasını ve kodda çağrılan her anahtarın tanımlı olmasını zorunlu
+tutar — eksik çeviri sessizce ekrana düşmez.
+
+---
+
+## Eğitim ve Kullanım Kılavuzu
+
+Yeni bir çalışanın sistemi öğrenmesi için **rol bazlı, adım adım modüller**.
+Her adım gerçek ekrana bağlantı verir; modül sonunda kısa bir sınav vardır ve
+sonuç sunucuda saklanır.
+
+- Kullanıcı **yalnızca kendi** ilerlemesini görür ve yazar
+- Yöneticiler (`user:read`) ekip özetini görür — gıda güvenliği denetiminde
+  "personel eğitildi mi" sorusunun cevabı
+- Geçme notu **%70**; tekrar denemek daha düşük puanla kazanılmış başarıyı
+  silmez, deneme sayısı ayrıca tutulur
+- İçerik uygulamayla birlikte gelir (çevrimdışı çalışır), her modül **Türkçe ve
+  İngilizce**
 
 ---
 

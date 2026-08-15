@@ -9,6 +9,7 @@ from app.api.v1 import (
     auth,
     cellar,
     dashboard,
+    egitim,
     inventory,
     istatistik,
     ops,
@@ -33,6 +34,7 @@ for module in (vineyards, production, quality, cellar, inventory, ops):
 
 api_router.include_router(reports.router)
 api_router.include_router(istatistik.router)
+api_router.include_router(egitim.router)
 api_router.include_router(ai.router)
 api_router.include_router(terminal.router)
 api_router.include_router(yedekleme.router)

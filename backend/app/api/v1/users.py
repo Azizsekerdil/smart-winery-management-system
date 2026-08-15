@@ -11,12 +11,13 @@ from sqlalchemy.exc import IntegrityError
 
 from app.core.audit import record_audit
 from app.core.deps import CurrentUser, SessionDep, require_perms
+from app.core.i18n import dil_sec
 from app.core.permissions import (
-    PERM_LABELS_TR,
-    ROLE_LABELS_TR,
     Perm,
     permissions_for,
+    rol_etiketleri,
     role_catalog,
+    yetki_etiketleri,
 )
 from app.core.security import hash_password
 from app.models.ops import AuditAction
@@ -37,11 +38,12 @@ ReadUsers = Annotated[User, Depends(require_perms(Perm.USER_READ))]
 WriteUsers = Annotated[User, Depends(require_perms(Perm.USER_WRITE))]
 
 
-def _detail(user: User) -> UserDetail:
+def _detail(user: User, request: Request | None = None) -> UserDetail:
+    etiketler = rol_etiketleri(dil_sec(request))
     return UserDetail(
         **UserOut.model_validate(user).model_dump(),
         permissions=sorted(permissions_for(user.roles or [])),
-        role_labels=[ROLE_LABELS_TR.get(r, r) for r in (user.roles or [])],
+        role_labels=[etiketler.get(r, r) for r in (user.roles or [])],
     )
 
 
@@ -50,9 +52,9 @@ async def list_roles(_user: CurrentUser) -> list[RoleInfo]:
     return [RoleInfo(**r) for r in role_catalog()]  # type: ignore[arg-type]
 
 
-@router.get("/permissions", response_model=dict, summary="Yetki etiketleri (Türkçe)")
-async def list_permissions(_user: CurrentUser) -> dict:
-    return {str(k): v for k, v in PERM_LABELS_TR.items()}
+@router.get("/permissions", response_model=dict, summary="Yetki etiketleri")
+async def list_permissions(request: Request, _user: CurrentUser) -> dict:
+    return yetki_etiketleri(dil_sec(request))
 
 
 @router.get("", response_model=Page[UserOut], summary="Kullanıcı listesi")
@@ -98,11 +100,13 @@ async def list_users(
 
 
 @router.get("/{user_id}", response_model=UserDetail, summary="Kullanıcı detayı")
-async def get_user(user_id: int, session: SessionDep, _user: ReadUsers) -> UserDetail:
+async def get_user(
+    user_id: int, request: Request, session: SessionDep, _user: ReadUsers
+) -> UserDetail:
     obj = await session.get(User, user_id)
     if obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Kullanıcı bulunamadı.")
-    return _detail(obj)
+    return _detail(obj, request)
 
 
 @router.post(
@@ -148,7 +152,7 @@ async def create_user(
     )
     await session.commit()
     await session.refresh(obj)
-    return _detail(obj)
+    return _detail(obj, request)
 
 
 @router.patch("/{user_id}", response_model=UserDetail, summary="Kullanıcı güncelle")
@@ -216,7 +220,7 @@ async def update_user(
     )
     await session.commit()
     await session.refresh(obj)
-    return _detail(obj)
+    return _detail(obj, request)
 
 
 @router.post("/{user_id}/reset-password", response_model=Message, summary="Parola sıfırla")

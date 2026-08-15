@@ -6,6 +6,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, para, sayi, tarih } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 type Sekme = 'kabul' | 'bag' | 'parsel' | 'cesit'
@@ -25,6 +26,7 @@ interface Kabul {
 }
 
 export default function Bag() {
+  const t = useCeviri()
   const [sekme, setSekme] = useState<Sekme>('kabul')
   const [kipAcik, setKipAcik] = useState(false)
   const [hata, setHata] = useState('')
@@ -84,21 +86,21 @@ export default function Bag() {
   }
 
   const sekmeler: { anahtar: Sekme; ad: string }[] = [
-    { anahtar: 'kabul', ad: 'Üzüm Kabulü' },
-    { anahtar: 'bag', ad: 'Bağlar' },
-    { anahtar: 'parsel', ad: 'Parseller' },
-    { anahtar: 'cesit', ad: 'Üzüm Çeşitleri' },
+    { anahtar: 'kabul', ad: t('bag.sekme.kabul') },
+    { anahtar: 'bag', ad: t('bag.sekme.bag') },
+    { anahtar: 'parsel', ad: t('bag.sekme.parsel') },
+    { anahtar: 'cesit', ad: t('bag.sekme.cesit') },
   ]
 
   return (
     <div>
       <SayfaBasligi
-        baslik="Bağ ve Üzüm Kabulü"
-        aciklama="Bağ/parsel tanımları, üzüm çeşitleri ve kantar kabul kayıtları"
+        baslik={t('bag.baslik')}
+        aciklama={t('bag.aciklama')}
         eylemler={
           sekme === 'kabul' && yetkiVar('harvest:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setKipAcik(true)}>
-              <Plus className="h-4 w-4" /> Üzüm kabulü
+              <Plus className="h-4 w-4" /> {t('bag.dugme.kabul')}
             </button>
           ) : null
         }
@@ -124,33 +126,33 @@ export default function Bag() {
       {sekme === 'kabul' && (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '140px' },
-            { anahtar: 'harvest_date', baslik: 'Hasat', hucre: (r) => tarih(r.harvest_date) },
-            { anahtar: 'variety_name', baslik: 'Çeşit', hucre: (r) => r.variety_name ?? '—' },
-            { anahtar: 'vineyard_name', baslik: 'Bağ', gizleKucuk: true, hucre: (r) => r.vineyard_name ?? '—' },
-            { anahtar: 'net_weight_kg', baslik: 'Net kg', sagaYasli: true, hucre: (r) => sayi(r.net_weight_kg, 0) },
-            { anahtar: 'brix', baslik: 'Brix', sagaYasli: true, hucre: (r) => sayi(r.brix, 1) },
-            { anahtar: 'ph', baslik: 'pH', sagaYasli: true, hucre: (r) => sayi(r.ph, 2) },
+            { anahtar: 'code', baslik: t('bag.tablo.kod'), genislik: '140px' },
+            { anahtar: 'harvest_date', baslik: t('bag.tablo.hasat'), hucre: (r) => tarih(r.harvest_date) },
+            { anahtar: 'variety_name', baslik: t('bag.tablo.cesit'), hucre: (r) => r.variety_name ?? '—' },
+            { anahtar: 'vineyard_name', baslik: t('bag.tablo.bag'), gizleKucuk: true, hucre: (r) => r.vineyard_name ?? '—' },
+            { anahtar: 'net_weight_kg', baslik: t('bag.tablo.netkg'), sagaYasli: true, hucre: (r) => sayi(r.net_weight_kg, 0) },
+            { anahtar: 'brix', baslik: t('bag.tablo.brix'), sagaYasli: true, hucre: (r) => sayi(r.brix, 1) },
+            { anahtar: 'ph', baslik: t('bag.tablo.ph'), sagaYasli: true, hucre: (r) => sayi(r.ph, 2) },
             {
               anahtar: 'quality_grade',
-              baslik: 'Kalite',
+              baslik: t('bag.tablo.kalite'),
               hucre: (r) => (
                 <Rozet seviye={r.quality_grade === 'A' ? 'dusuk' : r.quality_grade === 'red' ? 'kritik' : 'orta'}>
-                  {r.quality_grade === 'red' ? 'Reddedildi' : r.quality_grade}
+                  {r.quality_grade === 'red' ? t('bag.kalite.red') : r.quality_grade}
                 </Rozet>
               ),
             },
-            { anahtar: 'total_cost', baslik: 'Tutar', sagaYasli: true, gizleKucuk: true, hucre: (r) => para(r.total_cost) },
+            { anahtar: 'total_cost', baslik: t('bag.tablo.tutar'), sagaYasli: true, gizleKucuk: true, hucre: (r) => para(r.total_cost) },
             {
               anahtar: 'qr',
-              baslik: 'QR',
+              baslik: t('bag.tablo.qr'),
               genislik: '60px',
               hucre: (r) => (
                 <a
                   href={`/api/v1/harvest-intakes/${r.id}/qr.png`}
                   target="_blank"
                   rel="noreferrer"
-                  title="QR kodunu aç"
+                  title={t('bag.tablo.qrac')}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <QrCode className="h-4 w-4 opacity-70 hover:opacity-100" />
@@ -166,23 +168,23 @@ export default function Bag() {
           onSayfa={kabuller.setSayfa}
           arama={kabuller.arama}
           onArama={kabuller.setArama}
-          aramaIpucu="Kod veya plaka ara…"
-          bosMetin="Üzüm kabul kaydı yok."
-          bosIpucu="Bağbozumu başladığında ilk kabul kaydını girin."
+          aramaIpucu={t('bag.arama.kabul')}
+          bosMetin={t('bag.bos.kabul')}
+          bosIpucu={t('bag.bos.kabulipucu')}
         />
       )}
 
       {sekme === 'bag' && (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '110px' },
-            { anahtar: 'name', baslik: 'Bağ adı' },
-            { anahtar: 'region', baslik: 'Bölge' },
-            { anahtar: 'village', baslik: 'Köy/Mevki', gizleKucuk: true },
-            { anahtar: 'altitude_m', baslik: 'Rakım (m)', sagaYasli: true, hucre: (r) => sayi(r.altitude_m as number, 0) },
-            { anahtar: 'total_area_da', baslik: 'Alan (da)', sagaYasli: true, hucre: (r) => sayi(r.total_area_da as number) },
-            { anahtar: 'parcel_count', baslik: 'Parsel', sagaYasli: true },
-            { anahtar: 'soil_type', baslik: 'Toprak', gizleKucuk: true },
+            { anahtar: 'code', baslik: t('bag.tablo.kod'), genislik: '110px' },
+            { anahtar: 'name', baslik: t('bag.tablo.bagadi') },
+            { anahtar: 'region', baslik: t('bag.tablo.bolge') },
+            { anahtar: 'village', baslik: t('bag.tablo.koy'), gizleKucuk: true },
+            { anahtar: 'altitude_m', baslik: t('bag.tablo.rakim'), sagaYasli: true, hucre: (r) => sayi(r.altitude_m as number, 0) },
+            { anahtar: 'total_area_da', baslik: t('bag.tablo.alan'), sagaYasli: true, hucre: (r) => sayi(r.total_area_da as number) },
+            { anahtar: 'parcel_count', baslik: t('bag.tablo.parsel'), sagaYasli: true },
+            { anahtar: 'soil_type', baslik: t('bag.tablo.toprak'), gizleKucuk: true },
           ]}
           satirlar={baglar.satirlar}
           yukleniyor={baglar.isLoading}
@@ -192,20 +194,20 @@ export default function Bag() {
           onSayfa={baglar.setSayfa}
           arama={baglar.arama}
           onArama={baglar.setArama}
-          bosMetin="Bağ kaydı yok."
+          bosMetin={t('bag.bos.bag')}
         />
       )}
 
       {sekme === 'parsel' && (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '110px' },
-            { anahtar: 'name', baslik: 'Parsel' },
-            { anahtar: 'vineyard_name', baslik: 'Bağ' },
-            { anahtar: 'variety_name', baslik: 'Çeşit' },
-            { anahtar: 'area_da', baslik: 'Alan (da)', sagaYasli: true, hucre: (r) => sayi(r.area_da as number) },
-            { anahtar: 'planting_year', baslik: 'Dikim', sagaYasli: true, gizleKucuk: true },
-            { anahtar: 'vine_count', baslik: 'Omca', sagaYasli: true, gizleKucuk: true, hucre: (r) => sayi(r.vine_count as number, 0) },
+            { anahtar: 'code', baslik: t('bag.tablo.kod'), genislik: '110px' },
+            { anahtar: 'name', baslik: t('bag.tablo.parselad') },
+            { anahtar: 'vineyard_name', baslik: t('bag.tablo.bag') },
+            { anahtar: 'variety_name', baslik: t('bag.tablo.cesit') },
+            { anahtar: 'area_da', baslik: t('bag.tablo.alan'), sagaYasli: true, hucre: (r) => sayi(r.area_da as number) },
+            { anahtar: 'planting_year', baslik: t('bag.tablo.dikim'), sagaYasli: true, gizleKucuk: true },
+            { anahtar: 'vine_count', baslik: t('bag.tablo.omca'), sagaYasli: true, gizleKucuk: true, hucre: (r) => sayi(r.vine_count as number, 0) },
           ]}
           satirlar={parseller.satirlar}
           yukleniyor={parseller.isLoading}
@@ -215,26 +217,26 @@ export default function Bag() {
           onSayfa={parseller.setSayfa}
           arama={parseller.arama}
           onArama={parseller.setArama}
-          bosMetin="Parsel kaydı yok."
+          bosMetin={t('bag.bos.parsel')}
         />
       )}
 
       {sekme === 'cesit' && (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '110px' },
-            { anahtar: 'name', baslik: 'Çeşit' },
-            { anahtar: 'color', baslik: 'Renk', hucre: (r) => etiket(r.color as string) },
-            { anahtar: 'origin', baslik: 'Menşe' },
+            { anahtar: 'code', baslik: t('bag.tablo.kod'), genislik: '110px' },
+            { anahtar: 'name', baslik: t('bag.tablo.cesit') },
+            { anahtar: 'color', baslik: t('bag.tablo.renk'), hucre: (r) => etiket(r.color as string) },
+            { anahtar: 'origin', baslik: t('bag.tablo.mense') },
             {
               anahtar: 'brix',
-              baslik: 'Hedef Brix',
+              baslik: t('bag.tablo.hedefbrix'),
               hucre: (r) =>
                 r.target_brix_min ? `${sayi(r.target_brix_min as number, 1)}–${sayi(r.target_brix_max as number, 1)}` : '—',
             },
             {
               anahtar: 'ph',
-              baslik: 'Hedef pH',
+              baslik: t('bag.tablo.hedefph'),
               gizleKucuk: true,
               hucre: (r) =>
                 r.target_ph_min ? `${sayi(r.target_ph_min as number, 2)}–${sayi(r.target_ph_max as number, 2)}` : '—',
@@ -248,24 +250,24 @@ export default function Bag() {
           onSayfa={cesitler.setSayfa}
           arama={cesitler.arama}
           onArama={cesitler.setArama}
-          bosMetin="Üzüm çeşidi tanımlı değil."
+          bosMetin={t('bag.bos.cesit')}
         />
       )}
 
       {/* ------------------------------------------------------- kabul formu */}
-      <Kip acik={kipAcik} baslik="Yeni üzüm kabulü" onKapat={() => setKipAcik(false)} genis>
+      <Kip acik={kipAcik} baslik={t('bag.kip.baslik')} onKapat={() => setKipAcik(false)} genis>
         <form onSubmit={kabulKaydet} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Alan etiket="Üzüm çeşidi" gerekli>
+            <Alan etiket={t('bag.form.cesit')} gerekli>
               <select
                 className="girdi"
                 value={form.variety_id}
                 onChange={(e) => setForm({ ...form, variety_id: e.target.value })}
                 required
               >
-                <option value="">Seçiniz…</option>
+                <option value="">{t('bag.form.seciniz')}</option>
                 {cesitSecenek.data?.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.ad}
@@ -273,7 +275,7 @@ export default function Bag() {
                 ))}
               </select>
             </Alan>
-            <Alan etiket="Bağ">
+            <Alan etiket={t('bag.form.bag')}>
               <select
                 className="girdi"
                 value={form.vineyard_id}
@@ -287,7 +289,7 @@ export default function Bag() {
                 ))}
               </select>
             </Alan>
-            <Alan etiket="Parsel">
+            <Alan etiket={t('bag.form.parsel')}>
               <select
                 className="girdi"
                 value={form.parcel_id}
@@ -304,7 +306,7 @@ export default function Bag() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Alan etiket="Hasat tarihi" gerekli>
+            <Alan etiket={t('bag.form.hasattarihi')} gerekli>
               <input
                 className="girdi"
                 type="date"
@@ -313,7 +315,7 @@ export default function Bag() {
                 required
               />
             </Alan>
-            <Alan etiket="Net ağırlık (kg)" gerekli>
+            <Alan etiket={t('bag.form.netagirlik')} gerekli>
               <input
                 className="girdi"
                 type="number"
@@ -324,18 +326,18 @@ export default function Bag() {
                 required
               />
             </Alan>
-            <Alan etiket="Araç plakası">
+            <Alan etiket={t('bag.form.plaka')}>
               <input
                 className="girdi"
                 value={form.vehicle_plate}
                 onChange={(e) => setForm({ ...form, vehicle_plate: e.target.value })}
-                placeholder="35 ABC 123"
+                placeholder={t('bag.form.plakaornek')}
               />
             </Alan>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
-            <Alan etiket="Brix (°Bx)">
+            <Alan etiket={t('bag.form.brix')}>
               <input
                 className="girdi"
                 type="number"
@@ -344,7 +346,7 @@ export default function Bag() {
                 onChange={(e) => setForm({ ...form, brix: e.target.value })}
               />
             </Alan>
-            <Alan etiket="pH">
+            <Alan etiket={t('bag.form.ph')}>
               <input
                 className="girdi"
                 type="number"
@@ -353,7 +355,7 @@ export default function Bag() {
                 onChange={(e) => setForm({ ...form, ph: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Toplam asitlik (g/L)">
+            <Alan etiket={t('bag.form.asitlik')}>
               <input
                 className="girdi"
                 type="number"
@@ -362,7 +364,7 @@ export default function Bag() {
                 onChange={(e) => setForm({ ...form, total_acidity: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Sıcaklık (°C)">
+            <Alan etiket={t('bag.form.sicaklik')}>
               <input
                 className="girdi"
                 type="number"
@@ -374,19 +376,19 @@ export default function Bag() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Kalite sınıfı">
+            <Alan etiket={t('bag.form.kalite')}>
               <select
                 className="girdi"
                 value={form.quality_grade}
                 onChange={(e) => setForm({ ...form, quality_grade: e.target.value })}
               >
-                <option value="A">A — Birinci sınıf</option>
-                <option value="B">B — İkinci sınıf</option>
-                <option value="C">C — Üçüncü sınıf</option>
-                <option value="red">Reddedildi</option>
+                <option value="A">{t('bag.kalite.a')}</option>
+                <option value="B">{t('bag.kalite.b')}</option>
+                <option value="C">{t('bag.kalite.c')}</option>
+                <option value="red">{t('bag.kalite.red')}</option>
               </select>
             </Alan>
-            <Alan etiket="Birim fiyat (TRY/kg)">
+            <Alan etiket={t('bag.form.birimfiyat')}>
               <input
                 className="girdi"
                 type="number"
@@ -398,7 +400,7 @@ export default function Bag() {
             </Alan>
           </div>
 
-          <Alan etiket="Notlar">
+          <Alan etiket={t('bag.form.notlar')}>
             <textarea
               className="girdi"
               rows={2}
@@ -409,10 +411,10 @@ export default function Bag() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setKipAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Kaydet
+              {t('genel.kaydet')}
             </button>
           </div>
         </form>

@@ -24,8 +24,14 @@ test.describe('Parti izlenebilirliği', () => {
     await page.getByRole('row').nth(1).click()
     await expect(page).toHaveURL(/\/partiler\/\d+/)
 
-    await expect(page.getByText('Aşama')).toBeVisible()
-    await expect(page.getByText('Hacim')).toBeVisible()
+    // Detay sayfasının yüklendiğini H1 ile doğrula; liste sayfası kaldırılmadan
+    // alan adları aranırsa liste ve detay öğeleri birbirine karışır.
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+
+    // `exact: true` şart: varsayılan alt dize eşleşmesi "Aşama" sorgusunu liste
+    // sayfasındaki "Tüm aşamalar" seçeneğiyle de eşleştirir.
+    await expect(page.getByText('Aşama', { exact: true })).toBeVisible()
+    await expect(page.getByText('Hacim', { exact: true })).toBeVisible()
     await expect(page.getByText('İzlenebilirlik çizgesi')).toBeVisible()
 
     await sayfaHazir(page)

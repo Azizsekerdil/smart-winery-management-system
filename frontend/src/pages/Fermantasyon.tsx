@@ -17,6 +17,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, sayi, tarih, tarihSaat, yuzde } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Ferm {
@@ -43,6 +44,7 @@ interface Ferm {
 }
 
 export default function Fermantasyon() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [durum, setDurum] = useState('devam_ediyor')
@@ -133,15 +135,20 @@ export default function Fermantasyon() {
     }
   }
 
+  // Grafik serileri ile gösterge (legend) adları birebir eşleşmeli.
+  const seriBrix = t('fermantasyon.grafik.brix')
+  const seriSicaklik = t('fermantasyon.grafik.sicaklik')
+  const seriPh = t('fermantasyon.grafik.ph')
+
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Fermantasyon"
-        aciklama="Günlük ölçümler, eğriler, eşik alarmları ve tahmini bitiş"
+        baslik={t('fermantasyon.baslik')}
+        aciklama={t('fermantasyon.aciklama')}
         eylemler={
           yetkiVar('fermentation:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setBaslatAcik(true)}>
-              <Plus className="h-4 w-4" /> Fermantasyon başlat
+              <Plus className="h-4 w-4" /> {t('fermantasyon.dugme.baslat')}
             </button>
           ) : null
         }
@@ -149,15 +156,29 @@ export default function Fermantasyon() {
 
       <Tablo
         sutunlar={[
-          { anahtar: 'code', baslik: 'Kod', genislik: '140px' },
-          { anahtar: 'lot_code', baslik: 'Parti', hucre: (r) => r.lot_code ?? '—' },
-          { anahtar: 'tank_code', baslik: 'Tank', hucre: (r) => r.tank_code ?? '—' },
-          { anahtar: 'ferm_type', baslik: 'Tür', gizleKucuk: true, hucre: (r) => etiket(r.ferm_type) },
-          { anahtar: 'status', baslik: 'Durum', hucre: (r) => <Rozet>{etiket(r.status)}</Rozet> },
-          { anahtar: 'start_date', baslik: 'Başlangıç', gizleKucuk: true, hucre: (r) => tarih(r.start_date) },
+          { anahtar: 'code', baslik: t('fermantasyon.tablo.kod'), genislik: '140px' },
+          { anahtar: 'lot_code', baslik: t('fermantasyon.tablo.parti'), hucre: (r) => r.lot_code ?? '—' },
+          { anahtar: 'tank_code', baslik: t('fermantasyon.tablo.tank'), hucre: (r) => r.tank_code ?? '—' },
+          {
+            anahtar: 'ferm_type',
+            baslik: t('fermantasyon.tablo.tur'),
+            gizleKucuk: true,
+            hucre: (r) => etiket(r.ferm_type),
+          },
+          {
+            anahtar: 'status',
+            baslik: t('fermantasyon.tablo.durum'),
+            hucre: (r) => <Rozet>{etiket(r.status)}</Rozet>,
+          },
+          {
+            anahtar: 'start_date',
+            baslik: t('fermantasyon.tablo.baslangic'),
+            gizleKucuk: true,
+            hucre: (r) => tarih(r.start_date),
+          },
           {
             anahtar: 'last_brix',
-            baslik: 'Brix',
+            baslik: t('fermantasyon.tablo.brix'),
             sagaYasli: true,
             hucre: (r) => (
               <span>
@@ -171,7 +192,7 @@ export default function Fermantasyon() {
           },
           {
             anahtar: 'last_temperature_c',
-            baslik: 'Sıcaklık',
+            baslik: t('fermantasyon.tablo.sicaklik'),
             sagaYasli: true,
             hucre: (r) => {
               if (r.last_temperature_c === null) return '—'
@@ -186,7 +207,7 @@ export default function Fermantasyon() {
           },
           {
             anahtar: 'progress_percent',
-            baslik: 'İlerleme',
+            baslik: t('fermantasyon.tablo.ilerleme'),
             genislik: '150px',
             hucre: (r) => (
               <div className="flex items-center gap-2">
@@ -197,7 +218,7 @@ export default function Fermantasyon() {
           },
           {
             anahtar: 'active_alerts',
-            baslik: 'Anomali',
+            baslik: t('fermantasyon.tablo.anomali'),
             sagaYasli: true,
             gizleKucuk: true,
             hucre: (r) => (r.active_alerts > 0 ? <Rozet seviye="uyari">{r.active_alerts}</Rozet> : '—'),
@@ -212,19 +233,19 @@ export default function Fermantasyon() {
         arama={liste.arama}
         onArama={liste.setArama}
         onSatirTikla={(r) => setSecili(r)}
-        bosMetin="Fermantasyon kaydı yok."
+        bosMetin={t('fermantasyon.bos.kayit')}
         ustBar={
           <select
             className="girdi w-auto"
             value={durum}
             onChange={(e) => setDurum(e.target.value)}
-            aria-label="Duruma göre filtrele"
+            aria-label={t('fermantasyon.filtre.durum')}
           >
-            <option value="">Tüm durumlar</option>
-            <option value="devam_ediyor">Devam ediyor</option>
-            <option value="tamamlandi">Tamamlandı</option>
-            <option value="planlandi">Planlandı</option>
-            <option value="durakladi">Duraklandı</option>
+            <option value="">{t('fermantasyon.filtre.tumu')}</option>
+            <option value="devam_ediyor">{t('fermantasyon.durum.devamediyor')}</option>
+            <option value="tamamlandi">{t('fermantasyon.durum.tamamlandi')}</option>
+            <option value="planlandi">{t('fermantasyon.durum.planlandi')}</option>
+            <option value="durakladi">{t('fermantasyon.durum.durakladi')}</option>
           </select>
         }
       />
@@ -233,14 +254,14 @@ export default function Fermantasyon() {
         <Kart
           baslik={
             <span className="flex items-center gap-1.5">
-              <LineChart className="h-4 w-4" /> {secili.code} — fermantasyon eğrisi
+              <LineChart className="h-4 w-4" /> {secili.code} — {t('fermantasyon.kart.egri')}
             </span>
           }
-          aciklama={`${secili.lot_code ?? ''} · maya: ${secili.yeast_strain ?? '—'} · ${sayi(secili.volume_l, 0)} L`}
+          aciklama={`${secili.lot_code ?? ''} · ${t('fermantasyon.kart.maya')}: ${secili.yeast_strain ?? '—'} · ${sayi(secili.volume_l, 0)} L`}
           sag={
             yetkiVar('fermentation:write') && secili.status === 'devam_ediyor' ? (
               <button type="button" className="dugme dugme-birincil" onClick={() => setOlcumAcik(true)}>
-                <Thermometer className="h-4 w-4" /> Ölçüm gir
+                <Thermometer className="h-4 w-4" /> {t('fermantasyon.dugme.olcumgir')}
               </button>
             ) : null
           }
@@ -248,14 +269,14 @@ export default function Fermantasyon() {
           {egri.isLoading ? (
             <Yukleniyor />
           ) : !egri.data || egri.data.labels.length === 0 ? (
-            <Bos metin="Henüz ölçüm girilmemiş." ipucu="İlk ölçümü girerek eğriyi başlatın." />
+            <Bos metin={t('fermantasyon.bos.olcum')} ipucu={t('fermantasyon.bos.olcumipucu')} />
           ) : (
             <>
               <Grafik
                 yukseklik={340}
                 secenek={{
                   tooltip: { trigger: 'axis' },
-                  legend: { data: ['Brix', 'Sıcaklık (°C)', 'pH'] },
+                  legend: { data: [seriBrix, seriSicaklik, seriPh] },
                   xAxis: {
                     type: 'category',
                     data: egri.data.labels.map((d: string) =>
@@ -263,24 +284,24 @@ export default function Fermantasyon() {
                     ),
                   },
                   yAxis: [
-                    { type: 'value', name: 'Brix', position: 'left' },
+                    { type: 'value', name: seriBrix, position: 'left' },
                     { type: 'value', name: '°C', position: 'right', splitLine: { show: false } },
                   ],
                   series: [
                     {
-                      name: 'Brix',
+                      name: seriBrix,
                       type: 'line',
                       smooth: true,
                       data: egri.data.brix,
                       markLine: {
                         silent: true,
                         symbol: 'none',
-                        label: { formatter: 'Hedef Brix' },
+                        label: { formatter: t('fermantasyon.grafik.hedefbrix') },
                         data: [{ yAxis: egri.data.target_brix }],
                       },
                     },
                     {
-                      name: 'Sıcaklık (°C)',
+                      name: seriSicaklik,
                       type: 'line',
                       yAxisIndex: 1,
                       smooth: true,
@@ -291,7 +312,7 @@ export default function Fermantasyon() {
                         data: [[{ yAxis: egri.data.temp_min_c }, { yAxis: egri.data.temp_max_c }]],
                       },
                     },
-                    { name: 'pH', type: 'line', smooth: true, data: egri.data.ph, yAxisIndex: 1 },
+                    { name: seriPh, type: 'line', smooth: true, data: egri.data.ph, yAxisIndex: 1 },
                   ],
                 }}
               />
@@ -300,11 +321,10 @@ export default function Fermantasyon() {
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--vurgu)' }} />
                   <div>
                     <p className="text-sm font-medium">
-                      Tahmini bitiş: {tarihSaat(egri.data.predicted_end_date)}
+                      {t('fermantasyon.tahmin.baslik')}: {tarihSaat(egri.data.predicted_end_date)}
                     </p>
                     <p className="mt-0.5 text-xs" style={{ color: 'var(--metin-2)' }}>
-                      {egri.data.prediction_note} — Bu tahmin son ölçümlerin doğrusal eğiminden
-                      hesaplanır ve karar destek amaçlıdır.
+                      {egri.data.prediction_note} — {t('fermantasyon.tahmin.not')}
                     </p>
                   </div>
                 </div>
@@ -315,7 +335,7 @@ export default function Fermantasyon() {
               ) : null}
               {egri.data.anomalies?.length > 0 && (
                 <p className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                  {egri.data.anomalies.length} ölçümde anomali işaretlendi.
+                  {egri.data.anomalies.length} {t('fermantasyon.grafik.anomali')}
                 </p>
               )}
             </>
@@ -324,16 +344,20 @@ export default function Fermantasyon() {
       )}
 
       {/* --------------------------------------------------------- ölçüm formu */}
-      <Kip acik={olcumAcik} baslik={`Ölçüm gir — ${secili?.code ?? ''}`} onKapat={() => setOlcumAcik(false)}>
+      <Kip
+        acik={olcumAcik}
+        baslik={`${t('fermantasyon.kip.olcum')} — ${secili?.code ?? ''}`}
+        onKapat={() => setOlcumAcik(false)}
+      >
         <form onSubmit={olcumKaydet} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-            En az bir ölçüm değeri girilmelidir. Hedef sıcaklık aralığı:{' '}
+            {t('fermantasyon.olcum.ipucu')}{' '}
             {sayi(secili?.temp_min_c, 1)}–{sayi(secili?.temp_max_c, 1)} °C
           </p>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Alan etiket="Sıcaklık (°C)">
+            <Alan etiket={t('fermantasyon.alan.sicaklik')}>
               <input
                 className="girdi"
                 type="number"
@@ -342,7 +366,7 @@ export default function Fermantasyon() {
                 onChange={(e) => setOlcum({ ...olcum, temperature_c: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Brix (°Bx)">
+            <Alan etiket={t('fermantasyon.alan.brix')}>
               <input
                 className="girdi"
                 type="number"
@@ -351,7 +375,7 @@ export default function Fermantasyon() {
                 onChange={(e) => setOlcum({ ...olcum, brix: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Yoğunluk">
+            <Alan etiket={t('fermantasyon.alan.yogunluk')}>
               <input
                 className="girdi"
                 type="number"
@@ -363,7 +387,7 @@ export default function Fermantasyon() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <Alan etiket="pH">
+            <Alan etiket={t('fermantasyon.alan.ph')}>
               <input
                 className="girdi"
                 type="number"
@@ -372,7 +396,7 @@ export default function Fermantasyon() {
                 onChange={(e) => setOlcum({ ...olcum, ph: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Uçucu asitlik (g/L)">
+            <Alan etiket={t('fermantasyon.alan.ucucuasitlik')}>
               <input
                 className="girdi"
                 type="number"
@@ -381,7 +405,7 @@ export default function Fermantasyon() {
                 onChange={(e) => setOlcum({ ...olcum, volatile_acidity: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Serbest SO₂ (mg/L)">
+            <Alan etiket={t('fermantasyon.alan.serbestso2')}>
               <input
                 className="girdi"
                 type="number"
@@ -392,7 +416,7 @@ export default function Fermantasyon() {
             </Alan>
           </div>
 
-          <Alan etiket="Şapka yönetimi">
+          <Alan etiket={t('fermantasyon.alan.sapkayonetimi')}>
             <input
               className="girdi"
               value={olcum.cap_management}
@@ -401,7 +425,7 @@ export default function Fermantasyon() {
             />
           </Alan>
 
-          <Alan etiket="Not">
+          <Alan etiket={t('fermantasyon.alan.not')}>
             <textarea
               className="girdi"
               rows={2}
@@ -412,28 +436,28 @@ export default function Fermantasyon() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setOlcumAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Ölçümü kaydet
+              {t('fermantasyon.dugme.olcumkaydet')}
             </button>
           </div>
         </form>
       </Kip>
 
       {/* ---------------------------------------------------- fermantasyon başlat */}
-      <Kip acik={baslatAcik} baslik="Fermantasyon başlat" onKapat={() => setBaslatAcik(false)}>
+      <Kip acik={baslatAcik} baslik={t('fermantasyon.kip.baslat')} onKapat={() => setBaslatAcik(false)}>
         <form onSubmit={fermBaslat} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
-          <Alan etiket="Parti" gerekli>
+          <Alan etiket={t('fermantasyon.alan.parti')} gerekli>
             <select
               className="girdi"
               value={baslat.lot_id}
               onChange={(e) => setBaslat({ ...baslat, lot_id: e.target.value })}
               required
             >
-              <option value="">Seçiniz…</option>
+              <option value="">{t('fermantasyon.secim.seciniz')}</option>
               {partiSecenek.data?.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.ad} — {String(p.ham.name)}
@@ -443,21 +467,21 @@ export default function Fermantasyon() {
           </Alan>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Tank">
+            <Alan etiket={t('fermantasyon.alan.tank')}>
               <select
                 className="girdi"
                 value={baslat.tank_id}
                 onChange={(e) => setBaslat({ ...baslat, tank_id: e.target.value })}
               >
                 <option value="">—</option>
-                {tankSecenek.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ad}
+                {tankSecenek.data?.map((tk) => (
+                  <option key={tk.id} value={tk.id}>
+                    {tk.ad}
                   </option>
                 ))}
               </select>
             </Alan>
-            <Alan etiket="Hacim (L)">
+            <Alan etiket={t('fermantasyon.alan.hacim')}>
               <input
                 className="girdi"
                 type="number"
@@ -469,7 +493,7 @@ export default function Fermantasyon() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Başlangıç Brix">
+            <Alan etiket={t('fermantasyon.alan.baslangicbrix')}>
               <input
                 className="girdi"
                 type="number"
@@ -478,7 +502,7 @@ export default function Fermantasyon() {
                 onChange={(e) => setBaslat({ ...baslat, initial_brix: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Hedef Brix" ipucu="Kuru şaraplarda genellikle -1 ile 0 arası">
+            <Alan etiket={t('fermantasyon.alan.hedefbrix')} ipucu={t('fermantasyon.alan.hedefbrixipucu')}>
               <input
                 className="girdi"
                 type="number"
@@ -490,7 +514,7 @@ export default function Fermantasyon() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Min. sıcaklık (°C)">
+            <Alan etiket={t('fermantasyon.alan.minsicaklik')}>
               <input
                 className="girdi"
                 type="number"
@@ -499,7 +523,7 @@ export default function Fermantasyon() {
                 onChange={(e) => setBaslat({ ...baslat, temp_min_c: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Maks. sıcaklık (°C)">
+            <Alan etiket={t('fermantasyon.alan.makssicaklik')}>
               <input
                 className="girdi"
                 type="number"
@@ -510,7 +534,7 @@ export default function Fermantasyon() {
             </Alan>
           </div>
 
-          <Alan etiket="Maya suşu">
+          <Alan etiket={t('fermantasyon.alan.mayasusu')}>
             <input
               className="girdi"
               value={baslat.yeast_strain}
@@ -521,10 +545,10 @@ export default function Fermantasyon() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setBaslatAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Başlat
+              {t('fermantasyon.dugme.basla')}
             </button>
           </div>
         </form>

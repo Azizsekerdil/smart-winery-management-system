@@ -4,6 +4,7 @@ import { Grafik } from '@/components/Grafik'
 import { Bos, Kart, Rozet, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api } from '@/lib/api'
 import { sayi, yuzde } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 /**
@@ -19,19 +20,20 @@ import { useOturum } from '@/lib/store'
 
 interface Sekme {
   kod: string
+  /** Çeviri anahtarı — metne render sırasında çevrilir. */
   ad: string
   yetki: string
 }
 
 const SEKMELER: Sekme[] = [
-  { kod: 'hasat', ad: 'Bağ ve Hasat', yetki: 'harvest:read' },
-  { kod: 'fire', ad: 'Kayıp Zinciri', yetki: 'lot:read' },
-  { kod: 'fermantasyon', ad: 'Fermantasyon', yetki: 'fermentation:read' },
-  { kod: 'laboratuvar', ad: 'Laboratuvar', yetki: 'lab:read' },
-  { kod: 'siseleme', ad: 'Şişeleme', yetki: 'bottling:read' },
-  { kod: 'fici', ad: 'Fıçı', yetki: 'barrel:read' },
-  { kod: 'stok', ad: 'Stok', yetki: 'inventory:read' },
-  { kod: 'bakim', ad: 'Bakım', yetki: 'maintenance:read' },
+  { kod: 'hasat', ad: 'istatistikler.sekme.hasat', yetki: 'harvest:read' },
+  { kod: 'fire', ad: 'istatistikler.sekme.fire', yetki: 'lot:read' },
+  { kod: 'fermantasyon', ad: 'istatistikler.sekme.fermantasyon', yetki: 'fermentation:read' },
+  { kod: 'laboratuvar', ad: 'istatistikler.sekme.laboratuvar', yetki: 'lab:read' },
+  { kod: 'siseleme', ad: 'istatistikler.sekme.siseleme', yetki: 'bottling:read' },
+  { kod: 'fici', ad: 'istatistikler.sekme.fici', yetki: 'barrel:read' },
+  { kod: 'stok', ad: 'istatistikler.sekme.stok', yetki: 'inventory:read' },
+  { kod: 'bakim', ad: 'istatistikler.sekme.bakim', yetki: 'maintenance:read' },
 ]
 
 const RENK = ['#b52a57', '#8c5b2f', '#5f7a4a', '#4a6d8c', '#7a4a7a', '#8c7a2f']
@@ -70,6 +72,7 @@ function Gosterge({ etiket, deger: d, ipucu }: { etiket: string; deger: string; 
 }
 
 export default function Istatistikler() {
+  const t = useCeviri()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const gorunur = SEKMELER.filter((s) => yetkiVar(s.yetki))
   const [aktif, setAktif] = useState(gorunur[0]?.kod ?? '')
@@ -92,8 +95,8 @@ export default function Istatistikler() {
   if (gorunur.length === 0) {
     return (
       <div className="space-y-5">
-        <SayfaBasligi baslik="İstatistikler" />
-        <Bos metin="Görüntüleyebileceğiniz istatistik bulunmuyor." />
+        <SayfaBasligi baslik={t('istatistikler.baslik')} />
+        <Bos metin={t('istatistikler.bos.yetki')} />
       </div>
     )
   }
@@ -103,17 +106,17 @@ export default function Istatistikler() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="İstatistikler"
-        aciklama="Verimlilik, kayıp ve kalite tutarlılığı · dönem karşılaştırmalı"
+        baslik={t('istatistikler.baslik')}
+        aciklama={t('istatistikler.aciklama')}
         eylemler={
           yilliKonu ? (
             <select
               className="girdi w-auto"
               value={yil}
               onChange={(e) => setYil(e.target.value)}
-              aria-label="Rekolte yılı"
+              aria-label={t('istatistikler.filtre.rekolteyili')}
             >
-              <option value="">Tüm yıllar</option>
+              <option value="">{t('istatistikler.filtre.tumyillar')}</option>
               {Array.from({ length: 6 }, (_, i) => new Date().getFullYear() - i).map((y) => (
                 <option key={y} value={y}>
                   {y}
@@ -137,12 +140,12 @@ export default function Istatistikler() {
               aktif === s.kod ? 'dugme dugme-birincil' : 'dugme dugme-ikincil'
             }
           >
-            {metin(s.ad)}
+            {t(s.ad)}
           </button>
         ))}
       </div>
 
-      {sorgu.isLoading && <Yukleniyor metin="İstatistikler hesaplanıyor…" />}
+      {sorgu.isLoading && <Yukleniyor metin={t('istatistikler.yukleniyor')} />}
 
       {v && aktif === 'hasat' && <HasatGorunumu v={v} />}
       {v && aktif === 'fire' && <FireGorunumu v={v} />}
@@ -158,6 +161,7 @@ export default function Istatistikler() {
 
 /* ------------------------------------------------------------------- hasat */
 function HasatGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const parseller = list(v.parseller)
   const cesitler = list(v.cesitler)
   const yillar = list(v.yillar)
@@ -166,13 +170,13 @@ function HasatGorunumu({ v }: { v: Kayit }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Rekolte yılı karşılaştırması" aciklama="Toplam üzüm ve ortalama Brix">
+        <Kart baslik={t('istatistikler.hasat.yilbaslik')} aciklama={t('istatistikler.hasat.yilaciklama')}>
           {yillar.length ? (
             <Grafik
               yukseklik={280}
               secenek={{
                 tooltip: { trigger: 'axis' },
-                legend: { data: ['Üzüm (kg)', 'Ort. Brix'] },
+                legend: { data: [t('istatistikler.hasat.uzumkg'), t('istatistikler.hasat.ortbrix')] },
                 xAxis: { type: 'category', data: yillar.map((y) => String(y.yil)) },
                 yAxis: [
                   { type: 'value', name: 'kg' },
@@ -180,13 +184,13 @@ function HasatGorunumu({ v }: { v: Kayit }) {
                 ],
                 series: [
                   {
-                    name: 'Üzüm (kg)',
+                    name: t('istatistikler.hasat.uzumkg'),
                     type: 'bar',
                     data: yillar.map((y) => n(y.kg)),
                     itemStyle: { color: RENK[0] },
                   },
                   {
-                    name: 'Ort. Brix',
+                    name: t('istatistikler.hasat.ortbrix'),
                     type: 'line',
                     yAxisIndex: 1,
                     data: yillar.map((y) => n(y.ort_brix)),
@@ -196,11 +200,11 @@ function HasatGorunumu({ v }: { v: Kayit }) {
               }}
             />
           ) : (
-            <Bos metin="Hasat kaydı yok." />
+            <Bos metin={t('istatistikler.hasat.bos')} />
           )}
         </Kart>
 
-        <Kart baslik="Kalite sınıfı dağılımı">
+        <Kart baslik={t('istatistikler.hasat.kalitebaslik')}>
           {kalite.length ? (
             <Grafik
               yukseklik={280}
@@ -220,14 +224,14 @@ function HasatGorunumu({ v }: { v: Kayit }) {
               }}
             />
           ) : (
-            <Bos metin="Kalite verisi yok." />
+            <Bos metin={t('istatistikler.hasat.kalitebos')} />
           )}
         </Kart>
       </div>
 
       <Kart
-        baslik="Parsel verimi"
-        aciklama="Ham kilogram yanıltır; dekar başına verim karşılaştırılabilir ölçüdür"
+        baslik={t('istatistikler.hasat.parselbaslik')}
+        aciklama={t('istatistikler.hasat.parselaciklama')}
         govdeSinif="p-0"
       >
         {parseller.length ? (
@@ -235,14 +239,14 @@ function HasatGorunumu({ v }: { v: Kayit }) {
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Parsel</th>
-                  <th>Bağ</th>
-                  <th className="text-right">Alan (da)</th>
-                  <th className="text-right">Üzüm (kg)</th>
-                  <th className="text-right">kg / dekar</th>
-                  <th className="text-right">kg / asma</th>
-                  <th className="text-right">Ort. Brix</th>
-                  <th className="text-right">Çürük %</th>
+                  <th>{t('istatistikler.hasat.parsel')}</th>
+                  <th>{t('istatistikler.hasat.bag')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.alan')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.uzumkg')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.kgdekar')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.kgasma')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.ortbrix')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.curuk')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -269,21 +273,28 @@ function HasatGorunumu({ v }: { v: Kayit }) {
             </table>
           </div>
         ) : (
-          <Bos metin="Parsel bazlı hasat kaydı yok." ipucu="Üzüm kabulünde parsel seçilmemiş olabilir." />
+          <Bos
+            metin={t('istatistikler.hasat.parselbos')}
+            ipucu={t('istatistikler.hasat.parselbosipucu')}
+          />
         )}
       </Kart>
 
-      <Kart baslik="Çeşit bazında olgunluk" aciklama="Ortalama Brix, hedef aralıkla karşılaştırmalı" govdeSinif="p-0">
+      <Kart
+        baslik={t('istatistikler.hasat.cesitbaslik')}
+        aciklama={t('istatistikler.hasat.cesitaciklama')}
+        govdeSinif="p-0"
+      >
         {cesitler.length ? (
           <div className="overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Çeşit</th>
-                  <th className="text-right">Üzüm (kg)</th>
-                  <th className="text-right">Ort. Brix</th>
-                  <th>Hedef</th>
-                  <th>Durum</th>
+                  <th>{t('istatistikler.hasat.cesit')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.uzumkg')}</th>
+                  <th className="text-right">{t('istatistikler.hasat.ortbrix')}</th>
+                  <th>{t('istatistikler.hasat.hedef')}</th>
+                  <th>{t('istatistikler.hasat.durum')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -298,7 +309,9 @@ function HasatGorunumu({ v }: { v: Kayit }) {
                         '—'
                       ) : (
                         <Rozet seviye={c.hedefte_mi ? 'dusuk' : 'uyari'}>
-                          {c.hedefte_mi ? 'Hedefte' : 'Hedef dışı'}
+                          {c.hedefte_mi
+                            ? t('istatistikler.hasat.hedefte')
+                            : t('istatistikler.hasat.hedefdisi')}
                         </Rozet>
                       )}
                     </td>
@@ -308,7 +321,7 @@ function HasatGorunumu({ v }: { v: Kayit }) {
             </table>
           </div>
         ) : (
-          <Bos metin="Çeşit verisi yok." />
+          <Bos metin={t('istatistikler.hasat.cesitbos')} />
         )}
       </Kart>
     </div>
@@ -317,6 +330,7 @@ function HasatGorunumu({ v }: { v: Kayit }) {
 
 /* -------------------------------------------------------------------- fire */
 function FireGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const ozet = obj(v.ozet)
   const huni = list(v.huni)
   const kayiplar = list(v.kayiplar)
@@ -324,22 +338,22 @@ function FireGorunumu({ v }: { v: Kayit }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Gosterge etiket="Üzüm" deger={`${sayi(ozet.uzum_kg ?? 0, 0)} kg`} />
-        <Gosterge etiket="Şıra" deger={`${sayi(ozet.sira_l ?? 0, 0)} L`} />
+        <Gosterge etiket={t('istatistikler.fire.uzum')} deger={`${sayi(ozet.uzum_kg ?? 0, 0)} kg`} />
+        <Gosterge etiket={t('istatistikler.fire.sira')} deger={`${sayi(ozet.sira_l ?? 0, 0)} L`} />
         <Gosterge
-          etiket="Şıra verimi"
+          etiket={t('istatistikler.fire.siraverimi')}
           deger={deger(nOrNull(ozet.sira_verimi_l_kg), (n) => `${sayi(n, 3)} L/kg`)}
-          ipucu="Sektör aralığı: 0,65–0,75"
+          ipucu={t('istatistikler.fire.siraverimiipucu')}
         />
         <Gosterge
-          etiket="Toplam kayıp"
+          etiket={t('istatistikler.fire.toplamkayip')}
           deger={`${sayi(ozet.toplam_kayip_l ?? 0, 1)} L`}
-          ipucu={`${sayi(ozet.fire_sise ?? 0, 0)} fire şişe`}
+          ipucu={`${sayi(ozet.fire_sise ?? 0, 0)} ${t('istatistikler.fire.firesise')}`}
         />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Üzümden şişeye" aciklama="Aşamalar arası hacim akışı">
+        <Kart baslik={t('istatistikler.fire.hunibaslik')} aciklama={t('istatistikler.fire.huniaciklama')}>
           <Grafik
             yukseklik={300}
             secenek={{
@@ -359,7 +373,7 @@ function FireGorunumu({ v }: { v: Kayit }) {
           />
         </Kart>
 
-        <Kart baslik="Kayıp nerede oluşuyor?" aciklama="En çok para kaybedilen aşama">
+        <Kart baslik={t('istatistikler.fire.kayipbaslik')} aciklama={t('istatistikler.fire.kayipaciklama')}>
           <Grafik
             yukseklik={300}
             secenek={{
@@ -385,6 +399,7 @@ function FireGorunumu({ v }: { v: Kayit }) {
 
 /* ------------------------------------------------------------ fermantasyon */
 function FermantasyonGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const sure = obj(v.sure)
   const brix = obj(v.brix)
   const durumlar = list(v.durumlar)
@@ -392,23 +407,26 @@ function FermantasyonGorunumu({ v }: { v: Kayit }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Gosterge etiket="Tamamlanan" deger={sayi(sure.tamamlanan ?? 0, 0)} />
-        <Gosterge etiket="Ortalama süre" deger={deger(nOrNull(sure.ortalama_gun), (n) => `${sayi(n, 1)} gün`)} />
+        <Gosterge etiket={t('istatistikler.fermantasyon.tamamlanan')} deger={sayi(sure.tamamlanan ?? 0, 0)} />
         <Gosterge
-          etiket="Süre aralığı"
+          etiket={t('istatistikler.fermantasyon.ortalamasure')}
+          deger={deger(nOrNull(sure.ortalama_gun), (n) => `${sayi(n, 1)} ${t('istatistikler.birim.gun')}`)}
+        />
+        <Gosterge
+          etiket={t('istatistikler.fermantasyon.surearaligi')}
           deger={
             sure.en_kisa_gun === null || sure.en_kisa_gun === undefined
               ? '—'
-              : `${sayi(sure.en_kisa_gun, 0)}–${sayi(sure.en_uzun_gun ?? 0, 0)} gün`
+              : `${sayi(sure.en_kisa_gun, 0)}–${sayi(sure.en_uzun_gun ?? 0, 0)} ${t('istatistikler.birim.gun')}`
           }
         />
         <Gosterge
-          etiket="Günlük Brix düşüşü"
+          etiket={t('istatistikler.fermantasyon.gunlukbrix')}
           deger={deger(nOrNull(brix.gunluk_dusus), (n) => sayi(n, 2))}
         />
       </div>
 
-      <Kart baslik="Durum dağılımı">
+      <Kart baslik={t('istatistikler.fermantasyon.durumbaslik')}>
         {durumlar.length ? (
           <Grafik
             yukseklik={280}
@@ -428,7 +446,7 @@ function FermantasyonGorunumu({ v }: { v: Kayit }) {
             }}
           />
         ) : (
-          <Bos metin="Fermantasyon kaydı yok." />
+          <Bos metin={t('istatistikler.fermantasyon.bos')} />
         )}
       </Kart>
     </div>
@@ -437,6 +455,7 @@ function FermantasyonGorunumu({ v }: { v: Kayit }) {
 
 /* ------------------------------------------------------------- laboratuvar */
 function LaboratuvarGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const ozet = obj(v.ozet)
   const aylik = list(v.aylik)
   const parametreler = list(v.parametreler)
@@ -444,19 +463,19 @@ function LaboratuvarGorunumu({ v }: { v: Kayit }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Gosterge etiket="Analiz sayısı" deger={sayi(ozet.analiz_sayisi ?? 0, 0)} />
+        <Gosterge etiket={t('istatistikler.laboratuvar.analizsayisi')} deger={sayi(ozet.analiz_sayisi ?? 0, 0)} />
         <Gosterge
-          etiket="Spesifikasyon dışı"
+          etiket={t('istatistikler.laboratuvar.specdisi')}
           deger={deger(nOrNull(ozet.spec_disi_orani), (n) => yuzde(n * 100))}
-          ipucu={`${sayi(ozet.spec_disi ?? 0, 0)} analiz`}
+          ipucu={`${sayi(ozet.spec_disi ?? 0, 0)} ${t('istatistikler.laboratuvar.analizbirim')}`}
         />
         <Gosterge
-          etiket="Ortalama onay süresi"
-          deger={deger(nOrNull(ozet.ort_onay_suresi_gun), (n) => `${sayi(n, 1)} gün`)}
+          etiket={t('istatistikler.laboratuvar.ortonaysuresi')}
+          deger={deger(nOrNull(ozet.ort_onay_suresi_gun), (n) => `${sayi(n, 1)} ${t('istatistikler.birim.gun')}`)}
         />
       </div>
 
-      <Kart baslik="Aylık spesifikasyon dışı oranı">
+      <Kart baslik={t('istatistikler.laboratuvar.aylikbaslik')}>
         {aylik.length ? (
           <Grafik
             yukseklik={280}
@@ -464,18 +483,18 @@ function LaboratuvarGorunumu({ v }: { v: Kayit }) {
               tooltip: { trigger: 'axis' },
               xAxis: { type: 'category', data: aylik.map((a) => metin(a.ay)) },
               yAxis: [
-                { type: 'value', name: 'Analiz' },
+                { type: 'value', name: t('istatistikler.laboratuvar.analiz') },
                 { type: 'value', name: '%', max: 100 },
               ],
               series: [
                 {
-                  name: 'Analiz',
+                  name: t('istatistikler.laboratuvar.analiz'),
                   type: 'bar',
                   data: aylik.map((a) => n(a.analiz)),
                   itemStyle: { color: RENK[3] },
                 },
                 {
-                  name: 'Spec dışı %',
+                  name: t('istatistikler.laboratuvar.specdisiyuzde'),
                   type: 'line',
                   yAxisIndex: 1,
                   data: aylik.map((a) => n(a.oran) * 100),
@@ -485,21 +504,21 @@ function LaboratuvarGorunumu({ v }: { v: Kayit }) {
             }}
           />
         ) : (
-          <Bos metin="Dönemde analiz yok." />
+          <Bos metin={t('istatistikler.laboratuvar.bos')} />
         )}
       </Kart>
 
-      <Kart baslik="Parametre özetleri" govdeSinif="p-0">
+      <Kart baslik={t('istatistikler.laboratuvar.parametrebaslik')} govdeSinif="p-0">
         {parametreler.length ? (
           <div className="overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Parametre</th>
-                  <th className="text-right">Ortalama</th>
-                  <th className="text-right">En az</th>
-                  <th className="text-right">En çok</th>
-                  <th className="text-right">Ölçüm</th>
+                  <th>{t('istatistikler.laboratuvar.parametre')}</th>
+                  <th className="text-right">{t('istatistikler.laboratuvar.ortalama')}</th>
+                  <th className="text-right">{t('istatistikler.laboratuvar.enaz')}</th>
+                  <th className="text-right">{t('istatistikler.laboratuvar.encok')}</th>
+                  <th className="text-right">{t('istatistikler.laboratuvar.olcum')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -521,7 +540,7 @@ function LaboratuvarGorunumu({ v }: { v: Kayit }) {
             </table>
           </div>
         ) : (
-          <Bos metin="Parametre ölçümü yok." />
+          <Bos metin={t('istatistikler.laboratuvar.parametrebos')} />
         )}
       </Kart>
     </div>
@@ -530,6 +549,7 @@ function LaboratuvarGorunumu({ v }: { v: Kayit }) {
 
 /* ---------------------------------------------------------------- şişeleme */
 function SiselemeGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const ozet = obj(v.ozet)
   const aylik = list(v.aylik)
   const ambalaj = list(v.ambalaj)
@@ -538,36 +558,39 @@ function SiselemeGorunumu({ v }: { v: Kayit }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Gosterge etiket="Üretilen şişe" deger={sayi(ozet.uretilen_sise ?? 0, 0)} />
-        <Gosterge etiket="Planlanan" deger={sayi(ozet.planlanan_sise ?? 0, 0)} />
-        <Gosterge etiket="Verim" deger={deger(nOrNull(ozet.verim_orani), (n) => yuzde(n * 100))} />
+        <Gosterge etiket={t('istatistikler.siseleme.uretilensise')} deger={sayi(ozet.uretilen_sise ?? 0, 0)} />
+        <Gosterge etiket={t('istatistikler.siseleme.planlanan')} deger={sayi(ozet.planlanan_sise ?? 0, 0)} />
         <Gosterge
-          etiket="Fire oranı"
+          etiket={t('istatistikler.siseleme.verim')}
+          deger={deger(nOrNull(ozet.verim_orani), (n) => yuzde(n * 100))}
+        />
+        <Gosterge
+          etiket={t('istatistikler.siseleme.fireorani')}
           deger={deger(nOrNull(ozet.fire_orani), (n) => yuzde(n * 100))}
-          ipucu={`${sayi(ozet.fire_sise ?? 0, 0)} şişe`}
+          ipucu={`${sayi(ozet.fire_sise ?? 0, 0)} ${t('istatistikler.birim.sise')}`}
         />
       </div>
 
-      <Kart baslik="Aylık üretim">
+      <Kart baslik={t('istatistikler.siseleme.aylikbaslik')}>
         {aylik.length ? (
           <Grafik
             yukseklik={280}
             secenek={{
               tooltip: { trigger: 'axis' },
               xAxis: { type: 'category', data: aylik.map((a) => metin(a.ay)) },
-              yAxis: { type: 'value', name: 'Şişe' },
+              yAxis: { type: 'value', name: t('istatistikler.siseleme.sise') },
               series: [
                 { type: 'bar', data: aylik.map((a) => n(a.sise)), itemStyle: { color: RENK[0] } },
               ],
             }}
           />
         ) : (
-          <Bos metin="Tamamlanmış şişeleme emri yok." />
+          <Bos metin={t('istatistikler.siseleme.bos')} />
         )}
       </Kart>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Ambalaj kırılımı">
+        <Kart baslik={t('istatistikler.siseleme.ambalajbaslik')}>
           {ambalaj.length ? (
             <Grafik
               yukseklik={260}
@@ -587,20 +610,20 @@ function SiselemeGorunumu({ v }: { v: Kayit }) {
               }}
             />
           ) : (
-            <Bos metin="Ambalaj verisi yok." />
+            <Bos metin={t('istatistikler.siseleme.ambalajbos')} />
           )}
         </Kart>
 
-        <Kart baslik="Hat karşılaştırması" govdeSinif="p-0">
+        <Kart baslik={t('istatistikler.siseleme.hatbaslik')} govdeSinif="p-0">
           {hatlar.length ? (
             <div className="overflow-x-auto">
               <table className="tablo">
                 <thead>
                   <tr>
-                    <th>Hat</th>
-                    <th className="text-right">Üretilen</th>
-                    <th className="text-right">Fire</th>
-                    <th className="text-right">Fire oranı</th>
+                    <th>{t('istatistikler.siseleme.hat')}</th>
+                    <th className="text-right">{t('istatistikler.siseleme.uretilen')}</th>
+                    <th className="text-right">{t('istatistikler.siseleme.fire')}</th>
+                    <th className="text-right">{t('istatistikler.siseleme.fireorani')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -618,7 +641,7 @@ function SiselemeGorunumu({ v }: { v: Kayit }) {
               </table>
             </div>
           ) : (
-            <Bos metin="Hat verisi yok." />
+            <Bos metin={t('istatistikler.siseleme.hatbos')} />
           )}
         </Kart>
       </div>
@@ -628,6 +651,7 @@ function SiselemeGorunumu({ v }: { v: Kayit }) {
 
 /* -------------------------------------------------------------------- fıçı */
 function FiciGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const ozet = obj(v.ozet)
   const yas = list(v.yas_dagilimi)
   const kullanim = list(v.kullanim_dagilimi)
@@ -635,48 +659,58 @@ function FiciGorunumu({ v }: { v: Kayit }) {
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Gosterge etiket="Fıçı sayısı" deger={sayi(ozet.fici_sayisi ?? 0, 0)} />
-        <Gosterge etiket="Kapasite" deger={`${sayi(ozet.toplam_kapasite_l ?? 0, 0)} L`} />
-        <Gosterge etiket="Doluluk" deger={deger(nOrNull(ozet.doluluk_orani), (n) => yuzde(n * 100))} />
+        <Gosterge etiket={t('istatistikler.fici.sayisi')} deger={sayi(ozet.fici_sayisi ?? 0, 0)} />
+        <Gosterge etiket={t('istatistikler.fici.kapasite')} deger={`${sayi(ozet.toplam_kapasite_l ?? 0, 0)} L`} />
         <Gosterge
-          etiket="Buharlaşma kaybı"
+          etiket={t('istatistikler.fici.doluluk')}
+          deger={deger(nOrNull(ozet.doluluk_orani), (n) => yuzde(n * 100))}
+        />
+        <Gosterge
+          etiket={t('istatistikler.fici.buharlasma')}
           deger={`${sayi(ozet.toplam_kayip_l ?? 0, 1)} L`}
-          ipucu="Angel's share"
+          ipucu={t('istatistikler.fici.buharlasmaipucu')}
         />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Üretim yılına göre dağılım">
+        <Kart baslik={t('istatistikler.fici.yasbaslik')}>
           {yas.length ? (
             <Grafik
               yukseklik={280}
               secenek={{
                 tooltip: { trigger: 'axis' },
-                xAxis: { type: 'category', data: yas.map((y) => (y.yas === null || y.yas === undefined ? '—' : `${metin(y.yas)} yaş`)) },
-                yAxis: { type: 'value', name: 'Adet' },
+                xAxis: {
+                  type: 'category',
+                  data: yas.map((y) =>
+                    y.yas === null || y.yas === undefined
+                      ? '—'
+                      : `${metin(y.yas)} ${t('istatistikler.fici.yas')}`,
+                  ),
+                },
+                yAxis: { type: 'value', name: t('istatistikler.birim.adet') },
                 series: [{ type: 'bar', data: yas.map((y) => n(y.adet)), itemStyle: { color: RENK[1] } }],
               }}
             />
           ) : (
-            <Bos metin="Fıçı kaydı yok." />
+            <Bos metin={t('istatistikler.fici.bos')} />
           )}
         </Kart>
 
-        <Kart baslik="Kullanım sayısı" aciklama="Kaçıncı dolum — kalite ve maliyet göstergesi">
+        <Kart baslik={t('istatistikler.fici.kullanimbaslik')} aciklama={t('istatistikler.fici.kullanimaciklama')}>
           {kullanim.length ? (
             <Grafik
               yukseklik={280}
               secenek={{
                 tooltip: { trigger: 'axis' },
                 xAxis: { type: 'category', data: kullanim.map((k) => `${metin(k.dolum_sayisi)}.`) },
-                yAxis: { type: 'value', name: 'Adet' },
+                yAxis: { type: 'value', name: t('istatistikler.birim.adet') },
                 series: [
                   { type: 'bar', data: kullanim.map((k) => n(k.adet)), itemStyle: { color: RENK[4] } },
                 ],
               }}
             />
           ) : (
-            <Bos metin="Kullanım verisi yok." />
+            <Bos metin={t('istatistikler.fici.kullanimbos')} />
           )}
         </Kart>
       </div>
@@ -686,32 +720,36 @@ function FiciGorunumu({ v }: { v: Kayit }) {
 
 /* -------------------------------------------------------------------- stok */
 function StokGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const encok = list(v.en_cok_tuketilen)
   const olu = list(v.hareketsiz)
 
   return (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
-        <Gosterge etiket="Aktif kalem" deger={sayi((nOrNull(v.kalem_sayisi)) ?? 0, 0)} />
+        <Gosterge etiket={t('istatistikler.stok.aktifkalem')} deger={sayi((nOrNull(v.kalem_sayisi)) ?? 0, 0)} />
         <Gosterge
-          etiket="Hareketsiz kalem"
+          etiket={t('istatistikler.stok.hareketsizkalem')}
           deger={sayi((nOrNull(v.hareketsiz_sayisi)) ?? 0, 0)}
-          ipucu="Dönemde hiç çıkış olmadı"
+          ipucu={t('istatistikler.stok.hareketsizipucu')}
         />
-        <Gosterge etiket="Dönem" deger={`${sayi((nOrNull(v.gun)) ?? 0, 0)} gün`} />
+        <Gosterge
+          etiket={t('istatistikler.stok.donem')}
+          deger={`${sayi((nOrNull(v.gun)) ?? 0, 0)} ${t('istatistikler.birim.gun')}`}
+        />
       </div>
 
-      <Kart baslik="En çok tüketilen kalemler" govdeSinif="p-0">
+      <Kart baslik={t('istatistikler.stok.encokbaslik')} govdeSinif="p-0">
         {encok.length ? (
           <div className="overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Kalem</th>
-                  <th>Kategori</th>
-                  <th className="text-right">Dönem çıkışı</th>
-                  <th className="text-right">Günlük ort.</th>
-                  <th>Son hareket</th>
+                  <th>{t('istatistikler.stok.kalem')}</th>
+                  <th>{t('istatistikler.stok.kategori')}</th>
+                  <th className="text-right">{t('istatistikler.stok.donemcikisi')}</th>
+                  <th className="text-right">{t('istatistikler.stok.gunlukort')}</th>
+                  <th>{t('istatistikler.stok.sonhareket')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -733,23 +771,23 @@ function StokGorunumu({ v }: { v: Kayit }) {
             </table>
           </div>
         ) : (
-          <Bos metin="Dönemde stok hareketi yok." />
+          <Bos metin={t('istatistikler.stok.bos')} />
         )}
       </Kart>
 
       {olu.length > 0 && (
         <Kart
-          baslik="Hareketsiz stok"
-          aciklama="Dönem boyunca hiç çıkış olmayan kalemler — bağlı sermaye"
+          baslik={t('istatistikler.stok.hareketsizbaslik')}
+          aciklama={t('istatistikler.stok.hareketsizaciklama')}
           govdeSinif="p-0"
         >
           <div className="overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Kalem</th>
-                  <th>Kategori</th>
-                  <th>Son hareket</th>
+                  <th>{t('istatistikler.stok.kalem')}</th>
+                  <th>{t('istatistikler.stok.kategori')}</th>
+                  <th>{t('istatistikler.stok.sonhareket')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -760,7 +798,7 @@ function StokGorunumu({ v }: { v: Kayit }) {
                       <span style={{ color: 'var(--metin-2)' }}>{metin(k.kod)}</span>
                     </td>
                     <td>{metin(k.kategori)}</td>
-                    <td>{k.son_hareket ? String(k.son_hareket).slice(0, 10) : 'Hiç'}</td>
+                    <td>{k.son_hareket ? String(k.son_hareket).slice(0, 10) : t('istatistikler.stok.hic')}</td>
                   </tr>
                 ))}
               </tbody>
@@ -774,6 +812,7 @@ function StokGorunumu({ v }: { v: Kayit }) {
 
 /* ------------------------------------------------------------------- bakım */
 function BakimGorunumu({ v }: { v: Kayit }) {
+  const t = useCeviri()
   const turler = list(v.turler)
   const ekipmanlar = list(v.ekipmanlar)
   const cip = obj(v.cip)
@@ -782,50 +821,50 @@ function BakimGorunumu({ v }: { v: Kayit }) {
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-3">
         <Gosterge
-          etiket="Geciken bakım"
+          etiket={t('istatistikler.bakim.gecikenbakim')}
           deger={sayi((nOrNull(v.geciken_bakim)) ?? 0, 0)}
-          ipucu="Planlanan tarihi geçmiş ekipman"
+          ipucu={t('istatistikler.bakim.gecikenipucu')}
         />
-        <Gosterge etiket="CIP kaydı" deger={sayi(cip.kayit ?? 0, 0)} />
+        <Gosterge etiket={t('istatistikler.bakim.cipkaydi')} deger={sayi(cip.kayit ?? 0, 0)} />
         <Gosterge
-          etiket="CIP doğrulama"
+          etiket={t('istatistikler.bakim.cipdogrulama')}
           deger={deger(nOrNull(cip.dogrulama_orani), (n) => yuzde(n * 100))}
-          ipucu="Gıda güvenliği denetimi"
+          ipucu={t('istatistikler.bakim.cipipucu')}
         />
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Kart baslik="Duruş kaynakları" aciklama="Bakım türüne göre toplam duruş">
+        <Kart baslik={t('istatistikler.bakim.durusbaslik')} aciklama={t('istatistikler.bakim.durusaciklama')}>
           {turler.length ? (
             <Grafik
               yukseklik={280}
               secenek={{
                 tooltip: { trigger: 'axis' },
-                xAxis: { type: 'category', data: turler.map((t) => metin(t.tur)) },
-                yAxis: { type: 'value', name: 'dakika' },
+                xAxis: { type: 'category', data: turler.map((tur) => metin(tur.tur)) },
+                yAxis: { type: 'value', name: t('istatistikler.birim.dakika') },
                 series: [
                   {
                     type: 'bar',
-                    data: turler.map((t) => n(t.durus_dakika)),
+                    data: turler.map((tur) => n(tur.durus_dakika)),
                     itemStyle: { color: RENK[0] },
                   },
                 ],
               }}
             />
           ) : (
-            <Bos metin="Bakım kaydı yok." />
+            <Bos metin={t('istatistikler.bakim.bos')} />
           )}
         </Kart>
 
-        <Kart baslik="En çok duran ekipman" govdeSinif="p-0">
+        <Kart baslik={t('istatistikler.bakim.ekipmanbaslik')} govdeSinif="p-0">
           {ekipmanlar.length ? (
             <div className="overflow-x-auto">
               <table className="tablo">
                 <thead>
                   <tr>
-                    <th>Ekipman</th>
-                    <th className="text-right">Kayıt</th>
-                    <th className="text-right">Duruş (dk)</th>
+                    <th>{t('istatistikler.bakim.ekipman')}</th>
+                    <th className="text-right">{t('istatistikler.bakim.kayit')}</th>
+                    <th className="text-right">{t('istatistikler.bakim.durus')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -843,7 +882,7 @@ function BakimGorunumu({ v }: { v: Kayit }) {
               </table>
             </div>
           ) : (
-            <Bos metin="Ekipman bakım kaydı yok." />
+            <Bos metin={t('istatistikler.bakim.ekipmanbos')} />
           )}
         </Kart>
       </div>

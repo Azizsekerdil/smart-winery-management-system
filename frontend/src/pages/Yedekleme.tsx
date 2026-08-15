@@ -12,6 +12,7 @@ import {
 } from '@/components/Ortak'
 import { api, dosyaIndir, hataMesaji } from '@/lib/api'
 import { sayi } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 /**
@@ -48,6 +49,7 @@ function gb(bayt: number): string {
 }
 
 export default function Yedekleme() {
+  const t = useCeviri()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const indirebilir = yetkiVar('backup:download')
   const qc = useQueryClient()
@@ -111,8 +113,8 @@ export default function Yedekleme() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Yedekleme"
-        aciklama="Veritabanının tutarlı kopyası · WAL kipinde bile eksiksiz"
+        baslik={t('yedekleme.baslik')}
+        aciklama={t('yedekleme.aciklama')}
         eylemler={
           <>
             <label className="flex items-center gap-1.5 text-xs">
@@ -121,7 +123,7 @@ export default function Yedekleme() {
                 checked={yuklemeler}
                 onChange={(e) => setYuklemeler(e.target.checked)}
               />
-              Belgeleri de arşivle
+              {t('yedekleme.secenek.belgeler')}
             </label>
             <button
               type="button"
@@ -130,7 +132,7 @@ export default function Yedekleme() {
               onClick={() => alma.mutate()}
             >
               <Plus className="h-4 w-4" />
-              {alma.isPending ? 'Yedek alınıyor…' : 'Yedek al'}
+              {alma.isPending ? t('yedekleme.dugme.aliniyor') : t('yedekleme.dugme.al')}
             </button>
           </>
         }
@@ -139,12 +141,11 @@ export default function Yedekleme() {
       {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
       <BilgiKutusu>
-        Yedek dosyası <strong>tüm veritabanının kopyasıdır</strong>: parola özetleri,
-        şifreli API anahtarları ve denetim günlüğü içerir. Bu nedenle indirme ayrı bir
-        yetkiye bağlıdır ve her indirme denetim günlüğüne kaydedilir.
+        {t('yedekleme.bilgi.kopya1')} <strong>{t('yedekleme.bilgi.kopyavurgu')}</strong>
+        {t('yedekleme.bilgi.kopya2')}
         <br />
-        Yedekleri düzenli olarak <strong>farklı bir fiziksel ortama</strong> kopyalayın;
-        aynı diskteki yedek, disk arızasında birlikte kaybolur.
+        {t('yedekleme.bilgi.ortam1')} <strong>{t('yedekleme.bilgi.ortamvurgu')}</strong>{' '}
+        {t('yedekleme.bilgi.ortam2')}
       </BilgiKutusu>
 
       {/* --------------------------------------------------------- disk durumu */}
@@ -152,30 +153,30 @@ export default function Yedekleme() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="kart p-4">
             <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-              Yedek sayısı
+              {t('yedekleme.disk.sayi')}
             </p>
             <p className="mt-1 text-xl font-semibold">{disk.yedek_sayisi}</p>
           </div>
           <div className="kart p-4">
             <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-              Yedeklerin boyutu
+              {t('yedekleme.disk.boyut')}
             </p>
             <p className="mt-1 text-xl font-semibold">{mb(disk.yedek_toplam_bayt)}</p>
           </div>
           <div className="kart p-4">
             <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-              Boş disk alanı
+              {t('yedekleme.disk.bosalan')}
             </p>
             <p className="mt-1 text-xl font-semibold">{gb(disk.disk_bos_bayt)}</p>
             {disk.disk_bos_bayt < 1_073_741_824 && (
               <p className="mt-0.5 flex items-center gap-1 text-[11px] text-red-600 dark:text-red-400">
-                <AlertTriangle className="h-3 w-3" /> Disk alanı azalıyor
+                <AlertTriangle className="h-3 w-3" /> {t('yedekleme.disk.azaliyor')}
               </p>
             )}
           </div>
           <div className="kart p-4">
             <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-              Konum
+              {t('yedekleme.disk.konum')}
             </p>
             <p
               className="mt-1 break-all font-mono text-[11px]"
@@ -191,47 +192,48 @@ export default function Yedekleme() {
       <Kart
         baslik={
           <span className="flex items-center gap-1.5">
-            <HardDrive className="h-4 w-4" /> Yedekler
+            <HardDrive className="h-4 w-4" /> {t('yedekleme.kart.liste')}
           </span>
         }
-        aciklama="En yeniden eskiye"
+        aciklama={t('yedekleme.kart.siralama')}
         sag={
           <button
             type="button"
             className="dugme dugme-ikincil"
             disabled={temizlik.isPending || yedekler.length === 0}
             onClick={() => temizlik.mutate()}
-            title="Saklama politikasına göre eskileri sil"
+            title={t('yedekleme.dugme.temizleipucu')}
           >
-            Eskileri temizle
+            {t('yedekleme.dugme.temizle')}
           </button>
         }
         govdeSinif="p-0"
       >
         {liste.isLoading ? (
-          <Yukleniyor />
+          <Yukleniyor metin={t('genel.yukleniyor')} />
         ) : yedekler.length === 0 ? (
-          <Bos
-            metin="Henüz yedek alınmamış."
-            ipucu="Üretim verisi girmeye başlamadan önce ilk yedeği alın."
-          />
+          <Bos metin={t('yedekleme.bos.metin')} ipucu={t('yedekleme.bos.ipucu')} />
         ) : (
           <div className="overflow-x-auto">
             <table className="tablo">
               <thead>
                 <tr>
-                  <th>Dosya</th>
-                  <th>Tür</th>
-                  <th className="text-right">Boyut</th>
-                  <th>Oluşturma</th>
-                  <th className="text-right">İşlem</th>
+                  <th>{t('yedekleme.tablo.dosya')}</th>
+                  <th>{t('yedekleme.tablo.tur')}</th>
+                  <th className="text-right">{t('yedekleme.tablo.boyut')}</th>
+                  <th>{t('yedekleme.tablo.olusturma')}</th>
+                  <th className="text-right">{t('yedekleme.tablo.islem')}</th>
                 </tr>
               </thead>
               <tbody>
                 {yedekler.map((y) => (
                   <tr key={y.ad}>
                     <td className="font-mono text-xs">{y.ad}</td>
-                    <td>{y.tur === 'veritabani' ? 'Veritabanı' : 'Belgeler'}</td>
+                    <td>
+                      {y.tur === 'veritabani'
+                        ? t('yedekleme.tur.veritabani')
+                        : t('yedekleme.tur.belgeler')}
+                    </td>
                     <td className="text-right">{y.boyut_mb} MB</td>
                     <td>{y.olusturma.replace('T', ' ').slice(0, 16)}</td>
                     <td className="text-right">
@@ -242,7 +244,7 @@ export default function Yedekleme() {
                             className="dugme dugme-ikincil px-2 py-1"
                             disabled={indirilen === y.ad}
                             onClick={() => indir(y.ad)}
-                            title="İndir"
+                            title={t('yedekleme.dugme.indir')}
                           >
                             <Download className="h-4 w-4" />
                           </button>
@@ -251,7 +253,7 @@ export default function Yedekleme() {
                           type="button"
                           className="dugme dugme-ikincil px-2 py-1"
                           onClick={() => setSilinecek(y)}
-                          title="Sil"
+                          title={t('genel.sil')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -267,23 +269,21 @@ export default function Yedekleme() {
 
       {!indirebilir && (
         <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-          Yedek dosyasını indirme yetkiniz yok. Yedekler sunucuda saklanır; indirme
-          yetkisi sistem yöneticisindedir.
+          {t('yedekleme.uyari.yetkiyok')}
         </p>
       )}
 
       <Kip
         acik={silinecek !== null}
-        baslik="Yedeği sil"
+        baslik={t('yedekleme.kip.silbaslik')}
         onKapat={() => setSilinecek(null)}
       >
         <p className="text-sm">
-          <span className="font-mono">{silinecek?.ad}</span> kalıcı olarak silinecek.
-          Bu işlem geri alınamaz.
+          <span className="font-mono">{silinecek?.ad}</span> {t('yedekleme.kip.silmetin')}
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" className="dugme dugme-ikincil" onClick={() => setSilinecek(null)}>
-            Vazgeç
+            {t('genel.iptal')}
           </button>
           <button
             type="button"
@@ -291,7 +291,7 @@ export default function Yedekleme() {
             disabled={silme.isPending}
             onClick={() => silinecek && silme.mutate(silinecek.ad)}
           >
-            Sil
+            {t('genel.sil')}
           </button>
         </div>
       </Kip>

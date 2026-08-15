@@ -35,9 +35,25 @@ export function belirtecleriSil() {
   localStorage.removeItem(YENILEME_ANAHTARI)
 }
 
+/**
+ * İstek başlığında gönderilen dil.
+ *
+ * Sunucudan gelen etiketler (rol adları, yetki açıklamaları) bu başlığa göre
+ * seçilir; aksi hâlde İngilizce arayüzde Türkçe etiketler görünür.
+ *
+ * Değeri `store.ts` günceller. Buradan store'u içe aktarmak DAİRESEL bağımlılık
+ * yaratırdı (store zaten bu modülü içe aktarıyor); bu yüzden akış tek yönlüdür.
+ */
+let aktifDil = 'tr'
+
+export function istekDiliniAyarla(dil: string) {
+  aktifDil = dil === 'en' ? 'en' : 'tr'
+}
+
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = erisimBelirteci()
   if (token) config.headers.Authorization = `Bearer ${token}`
+  config.headers['Accept-Language'] = aktifDil
   return config
 })
 

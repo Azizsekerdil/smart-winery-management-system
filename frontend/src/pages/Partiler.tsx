@@ -7,6 +7,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { ASAMA_ETIKET, etiket, sayi } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Parti {
@@ -32,6 +33,7 @@ interface KaynakSatiri {
 }
 
 export default function Partiler() {
+  const t = useCeviri()
   const navigate = useNavigate()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
@@ -54,7 +56,7 @@ export default function Partiler() {
     try {
       const gecerli = kaynaklar.filter((k) => k.intake_id && k.weight_kg)
       if (gecerli.length === 0) {
-        setHata('En az bir üzüm kabul kaydı seçilmelidir.')
+        setHata(t('partiler.hata.kaynakyok'))
         return
       }
       const { data } = await api.post('/lots/with-sources', {
@@ -80,12 +82,12 @@ export default function Partiler() {
   return (
     <div>
       <SayfaBasligi
-        baslik="Partiler"
-        aciklama="Üzümden şişeye izlenebilir üretim partileri"
+        baslik={t('partiler.baslik')}
+        aciklama={t('partiler.aciklama')}
         eylemler={
           yetkiVar('lot:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setKipAcik(true)}>
-              <Plus className="h-4 w-4" /> Parti oluştur
+              <Plus className="h-4 w-4" /> {t('partiler.dugme.olustur')}
             </button>
           ) : null
         }
@@ -93,35 +95,35 @@ export default function Partiler() {
 
       <Tablo
         sutunlar={[
-          { anahtar: 'code', baslik: 'Kod', genislik: '150px' },
+          { anahtar: 'code', baslik: t('partiler.tablo.kod'), genislik: '150px' },
           {
             anahtar: 'name',
-            baslik: 'Parti adı',
+            baslik: t('partiler.tablo.ad'),
             hucre: (r) => (
               <span className="flex items-center gap-2">
                 {r.name}
-                {r.is_blend && <Rozet>Kupaj</Rozet>}
+                {r.is_blend && <Rozet>{t('partiler.rozet.kupaj')}</Rozet>}
               </span>
             ),
           },
-          { anahtar: 'vintage_year', baslik: 'Rekolte', sagaYasli: true, genislik: '80px' },
-          { anahtar: 'wine_type', baslik: 'Tip', hucre: (r) => etiket(r.wine_type) },
-          { anahtar: 'variety_name', baslik: 'Çeşit', gizleKucuk: true, hucre: (r) => r.variety_name ?? '—' },
-          { anahtar: 'stage', baslik: 'Aşama', hucre: (r) => <Rozet>{ASAMA_ETIKET[r.stage] ?? r.stage}</Rozet> },
+          { anahtar: 'vintage_year', baslik: t('partiler.tablo.rekolte'), sagaYasli: true, genislik: '80px' },
+          { anahtar: 'wine_type', baslik: t('partiler.tablo.tip'), hucre: (r) => etiket(r.wine_type) },
+          { anahtar: 'variety_name', baslik: t('partiler.tablo.cesit'), gizleKucuk: true, hucre: (r) => r.variety_name ?? '—' },
+          { anahtar: 'stage', baslik: t('partiler.tablo.asama'), hucre: (r) => <Rozet>{ASAMA_ETIKET[r.stage] ?? r.stage}</Rozet> },
           {
             anahtar: 'status',
-            baslik: 'Durum',
+            baslik: t('partiler.tablo.durum'),
             hucre: (r) => (
               <Rozet seviye={r.status === 'karantina' ? 'kritik' : r.status === 'aktif' ? 'dusuk' : undefined}>
                 {etiket(r.status)}
               </Rozet>
             ),
           },
-          { anahtar: 'volume_l', baslik: 'Hacim (L)', sagaYasli: true, hucre: (r) => sayi(r.volume_l, 0) },
-          { anahtar: 'tank_code', baslik: 'Tank', hucre: (r) => r.tank_code ?? '—' },
+          { anahtar: 'volume_l', baslik: t('partiler.tablo.hacim'), sagaYasli: true, hucre: (r) => sayi(r.volume_l, 0) },
+          { anahtar: 'tank_code', baslik: t('partiler.tablo.tank'), hucre: (r) => r.tank_code ?? '—' },
           {
             anahtar: 'current_alcohol',
-            baslik: 'Alkol',
+            baslik: t('partiler.tablo.alkol'),
             sagaYasli: true,
             gizleKucuk: true,
             hucre: (r) => (r.current_alcohol ? `${sayi(r.current_alcohol, 1)} %` : '—'),
@@ -135,18 +137,18 @@ export default function Partiler() {
         onSayfa={liste.setSayfa}
         arama={liste.arama}
         onArama={liste.setArama}
-        aramaIpucu="Parti kodu veya adı ara…"
+        aramaIpucu={t('partiler.arama')}
         onSatirTikla={(r) => navigate(`/partiler/${r.id}`)}
-        bosMetin="Parti kaydı yok."
-        bosIpucu="Üzüm kabul kayıtlarından bir parti oluşturarak başlayın."
+        bosMetin={t('partiler.bos')}
+        bosIpucu={t('partiler.bosipucu')}
         ustBar={
           <select
             className="girdi w-auto"
             value={asama}
             onChange={(e) => setAsama(e.target.value)}
-            aria-label="Aşamaya göre filtrele"
+            aria-label={t('partiler.filtre.arialabel')}
           >
-            <option value="">Tüm aşamalar</option>
+            <option value="">{t('partiler.filtre.tumasamalar')}</option>
             {Object.entries(ASAMA_ETIKET).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
@@ -156,38 +158,38 @@ export default function Partiler() {
         }
       />
 
-      <Kip acik={kipAcik} baslik="Üzüm kabullerinden parti oluştur" onKapat={() => setKipAcik(false)} genis>
+      <Kip acik={kipAcik} baslik={t('partiler.kip.baslik')} onKapat={() => setKipAcik(false)} genis>
         <form onSubmit={partiOlustur} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Parti adı" gerekli>
+            <Alan etiket={t('partiler.form.ad')} gerekli>
               <input
                 className="girdi"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Öküzgözü Rezerv 2026"
+                placeholder={t('partiler.form.adornek')}
                 minLength={2}
                 required
               />
             </Alan>
-            <Alan etiket="Şarap tipi">
+            <Alan etiket={t('partiler.form.tip')}>
               <select
                 className="girdi"
                 value={form.wine_type}
                 onChange={(e) => setForm({ ...form, wine_type: e.target.value })}
               >
-                <option value="kirmizi">Kırmızı</option>
-                <option value="beyaz">Beyaz</option>
-                <option value="rose">Roze</option>
-                <option value="kopuklu">Köpüklü</option>
-                <option value="tatli">Tatlı</option>
+                <option value="kirmizi">{t('partiler.tip.kirmizi')}</option>
+                <option value="beyaz">{t('partiler.tip.beyaz')}</option>
+                <option value="rose">{t('partiler.tip.rose')}</option>
+                <option value="kopuklu">{t('partiler.tip.kopuklu')}</option>
+                <option value="tatli">{t('partiler.tip.tatli')}</option>
               </select>
             </Alan>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Başlangıç hacmi (L)" ipucu="Şıra/must hacmi">
+            <Alan etiket={t('partiler.form.hacim')} ipucu={t('partiler.form.hacimipucu')}>
               <input
                 className="girdi"
                 type="number"
@@ -197,16 +199,16 @@ export default function Partiler() {
                 onChange={(e) => setForm({ ...form, volume_l: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Tank">
+            <Alan etiket={t('partiler.form.tank')}>
               <select
                 className="girdi"
                 value={form.current_tank_id}
                 onChange={(e) => setForm({ ...form, current_tank_id: e.target.value })}
               >
                 <option value="">—</option>
-                {tankSecenek.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ad} ({sayi(Number(t.ham.capacity_l), 0)} L)
+                {tankSecenek.data?.map((tk) => (
+                  <option key={tk.id} value={tk.id}>
+                    {tk.ad} ({sayi(Number(tk.ham.capacity_l), 0)} L)
                   </option>
                 ))}
               </select>
@@ -214,7 +216,7 @@ export default function Partiler() {
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium">Kaynak üzüm kabulleri</p>
+            <p className="mb-2 text-xs font-medium">{t('partiler.form.kaynakbaslik')}</p>
             <div className="space-y-2">
               {kaynaklar.map((k, i) => (
                 <div key={i} className="grid gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
@@ -227,7 +229,7 @@ export default function Partiler() {
                       setKaynaklar(y)
                     }}
                   >
-                    <option value="">Kabul seçiniz…</option>
+                    <option value="">{t('partiler.form.kabulsec')}</option>
                     {kabulSecenek.data?.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.ad} · {sayi(Number(c.ham.net_weight_kg), 0)} kg
@@ -238,7 +240,7 @@ export default function Partiler() {
                     className="girdi"
                     type="number"
                     step="0.1"
-                    placeholder="kg"
+                    placeholder={t('partiler.form.agirlikipucu')}
                     value={k.weight_kg}
                     onChange={(e) => {
                       const y = [...kaynaklar]
@@ -250,7 +252,7 @@ export default function Partiler() {
                     className="girdi"
                     type="number"
                     step="0.1"
-                    placeholder="şıra L"
+                    placeholder={t('partiler.form.siraipucu')}
                     value={k.juice_yield_l}
                     onChange={(e) => {
                       const y = [...kaynaklar]
@@ -263,7 +265,7 @@ export default function Partiler() {
                     className="dugme dugme-ikincil"
                     onClick={() => setKaynaklar(kaynaklar.filter((_, j) => j !== i))}
                     disabled={kaynaklar.length === 1}
-                    aria-label="Satırı kaldır"
+                    aria-label={t('partiler.form.satirkaldir')}
                   >
                     −
                   </button>
@@ -275,16 +277,16 @@ export default function Partiler() {
               className="dugme dugme-ikincil mt-2"
               onClick={() => setKaynaklar([...kaynaklar, { intake_id: '', weight_kg: '', juice_yield_l: '' }])}
             >
-              <Plus className="h-3.5 w-3.5" /> Kaynak ekle
+              <Plus className="h-3.5 w-3.5" /> {t('partiler.form.kaynakekle')}
             </button>
           </div>
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setKipAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Parti oluştur
+              {t('partiler.dugme.olustur')}
             </button>
           </div>
         </form>

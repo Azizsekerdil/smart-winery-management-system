@@ -4,12 +4,14 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Kabuk } from '@/components/Kabuk'
 import { Bos, Yukleniyor } from '@/components/Ortak'
 import { api } from '@/lib/api'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 import AiTerminal from '@/pages/AiTerminal'
 import Ayarlar from '@/pages/Ayarlar'
 import Bag from '@/pages/Bag'
 import Bakim from '@/pages/Bakim'
 import Denetim from '@/pages/Denetim'
+import Egitim from '@/pages/Egitim'
 import Fermantasyon from '@/pages/Fermantasyon'
 import Fici from '@/pages/Fici'
 import Giris from '@/pages/Giris'
@@ -28,19 +30,16 @@ import YapayZeka from '@/pages/YapayZeka'
 import Yedekleme from '@/pages/Yedekleme'
 
 function Korumali({ yetkiler, children }: { yetkiler: string[]; children: React.ReactNode }) {
+  const t = useCeviri()
   const { herhangiYetki } = useOturum()
   if (yetkiler.length && !herhangiYetki(...yetkiler)) {
-    return (
-      <Bos
-        metin="Bu sayfayı görüntüleme yetkiniz yok."
-        ipucu="Gerekli yetki için sistem yöneticinize başvurun. Bu deneme denetim günlüğüne kaydedilir."
-      />
-    )
+    return <Bos metin={t('genel.yetkiyok')} ipucu={t('genel.yetkiyok.ipucu')} />
   }
   return <>{children}</>
 }
 
 export default function App() {
+  const t = useCeviri()
   const { kullanici, yukleniyor, beniYukle } = useOturum()
   const konum = useLocation()
 
@@ -58,7 +57,7 @@ export default function App() {
   if (yukleniyor) {
     return (
       <div className="grid min-h-screen place-items-center">
-        <Yukleniyor metin="Oturum doğrulanıyor…" />
+        <Yukleniyor metin={t('app.oturumdogrulaniyor')} />
       </div>
     )
   }
@@ -102,6 +101,7 @@ export default function App() {
             </Korumali>
           }
         />
+        <Route path="/egitim" element={<Egitim />} />
         <Route path="/yedekleme" element={<Korumali yetkiler={['backup:manage']}><Yedekleme /></Korumali>} />
         <Route path="/yapay-zeka" element={<Korumali yetkiler={['ai:use']}><YapayZeka /></Korumali>} />
         <Route path="/ai-terminal" element={<Korumali yetkiler={['ai:terminal']}><AiTerminal /></Korumali>} />
@@ -110,7 +110,7 @@ export default function App() {
         <Route path="/ayarlar" element={<Korumali yetkiler={['settings:read', 'ai:configure']}><Ayarlar /></Korumali>} />
         <Route
           path="*"
-          element={<Bos metin="Sayfa bulunamadı." ipucu="Adres yanlış olabilir; menüden bir bölüm seçin." />}
+          element={<Bos metin={t('genel.sayfabulunamadi')} ipucu={t('genel.sayfabulunamadi.ipucu')} />}
         />
       </Routes>
     </Kabuk>

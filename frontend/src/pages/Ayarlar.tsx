@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Alan, BilgiKutusu, HataKutusu, Kart, Kip, Rozet, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api, hataMesaji } from '@/lib/api'
 import { tarihSaat } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 import { useAyarlar, useOturum } from '@/lib/store'
 
 interface Saglayici {
@@ -36,6 +37,7 @@ interface Saglayici {
 }
 
 export default function Ayarlar() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const { tema, temaAyarla, dil, dilAyarla } = useAyarlar()
@@ -54,7 +56,7 @@ export default function Ayarlar() {
     mutationFn: async ({ kod, govde }: { kod: string; govde: Record<string, unknown> }) =>
       (await api.patch(`/ai/providers/${kod}`, govde)).data,
     onSuccess: () => {
-      setBasari('Ayar kaydedildi.')
+      setBasari(t('ayarlar.mesaj.kaydedildi'))
       void istemci.invalidateQueries({ queryKey: ['/ai/providers'] })
     },
     onError: (err) => setHata(hataMesaji(err)),
@@ -75,7 +77,7 @@ export default function Ayarlar() {
   const anahtarSil = useMutation({
     mutationFn: async (kod: string) => (await api.delete(`/ai/providers/${kod}/api-key`)).data,
     onSuccess: () => {
-      setBasari('API anahtarı silindi.')
+      setBasari(t('ayarlar.mesaj.anahtarsilindi'))
       void istemci.invalidateQueries({ queryKey: ['/ai/providers'] })
     },
     onError: (err) => setHata(hataMesaji(err)),
@@ -87,8 +89,8 @@ export default function Ayarlar() {
     onSuccess: (veri) => {
       setBasari(
         veri.warning
-          ? `Model listesi alınamadı: ${veri.warning}`
-          : `${veri.models.length} model bulundu.`,
+          ? `${t('ayarlar.mesaj.modelhata')}: ${veri.warning}`
+          : `${veri.models.length} ${t('ayarlar.mesaj.modelbulundu')}`,
       )
       void istemci.invalidateQueries({ queryKey: ['/ai/providers'] })
     },
@@ -106,7 +108,7 @@ export default function Ayarlar() {
       if (data.ok) {
         setBasari(
           `${data.message}${data.latency_ms ? ` (${data.latency_ms} ms)` : ''}${
-            data.sample_response ? ` — Yanıt: "${data.sample_response}"` : ''
+            data.sample_response ? ` — ${t('ayarlar.mesaj.yanit')}: "${data.sample_response}"` : ''
           }`,
         )
       } else {
@@ -122,10 +124,7 @@ export default function Ayarlar() {
 
   return (
     <div className="space-y-5">
-      <SayfaBasligi
-        baslik="Ayarlar"
-        aciklama="Arayüz tercihleri ve yapay zekâ sağlayıcı yapılandırması"
-      />
+      <SayfaBasligi baslik={t('ayarlar.baslik')} aciklama={t('ayarlar.aciklama')} />
 
       {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
       {basari && (
@@ -134,16 +133,16 @@ export default function Ayarlar() {
         </div>
       )}
 
-      <Kart baslik="Arayüz">
+      <Kart baslik={t('ayarlar.kart.arayuz')}>
         <div className="grid gap-4 sm:grid-cols-2">
-          <Alan etiket="Tema">
+          <Alan etiket={t('ayarlar.alan.tema')}>
             <select className="girdi" value={tema} onChange={(e) => temaAyarla(e.target.value as 'dark' | 'light' | 'system')}>
-              <option value="dark">Koyu</option>
-              <option value="light">Açık</option>
-              <option value="system">Sistem tercihine uy</option>
+              <option value="dark">{t('ayarlar.tema.koyu')}</option>
+              <option value="light">{t('ayarlar.tema.acik')}</option>
+              <option value="system">{t('ayarlar.tema.sistem')}</option>
             </select>
           </Alan>
-          <Alan etiket="Dil" ipucu="Altyapı çok dilli; yeni diller sözlük eklenerek desteklenir.">
+          <Alan etiket={t('ayarlar.alan.dil')} ipucu={t('ayarlar.alan.dilipucu')}>
             <select className="girdi" value={dil} onChange={(e) => dilAyarla(e.target.value as 'tr' | 'en')}>
               <option value="tr">Türkçe</option>
               <option value="en">English</option>
@@ -156,15 +155,14 @@ export default function Ayarlar() {
         <span className="flex items-start gap-2">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
           <span>
-            API anahtarları <strong>şifrelenerek</strong> saklanır (Fernet/AES) ve hiçbir ekranda,
-            günlükte veya API yanıtında açık gösterilmez. Yalnızca yazılabilir; okunamaz. Anahtarın
-            doğruluğunu parmak izinden takip edebilirsiniz.
+            {t('ayarlar.bilgi.anahtaroncesi')} <strong>{t('ayarlar.bilgi.anahtarvurgu')}</strong>{' '}
+            {t('ayarlar.bilgi.anahtarsonrasi')}
           </span>
         </span>
       </BilgiKutusu>
 
       {saglayicilar.isLoading ? (
-        <Yukleniyor />
+        <Yukleniyor metin={t('genel.yukleniyor')} />
       ) : (
         <div className="space-y-4">
           {saglayicilar.data?.map((s) => (
@@ -173,8 +171,12 @@ export default function Ayarlar() {
               baslik={
                 <span className="flex items-center gap-2">
                   {s.display_name}
-                  {s.privacy_level === 'yerel_only' && <Rozet seviye="dusuk">Yerel · veri çıkmaz</Rozet>}
-                  {s.privacy_level === 'herkese_acik' && <Rozet seviye="orta">Harici bulut</Rozet>}
+                  {s.privacy_level === 'yerel_only' && (
+                    <Rozet seviye="dusuk">{t('ayarlar.gizlilik.yerel')}</Rozet>
+                  )}
+                  {s.privacy_level === 'herkese_acik' && (
+                    <Rozet seviye="orta">{t('ayarlar.gizlilik.harici')}</Rozet>
+                  )}
                 </span>
               }
               aciklama={s.notes ?? undefined}
@@ -194,13 +196,13 @@ export default function Ayarlar() {
                         guncelle.mutate({ kod: s.provider_key, govde: { enabled: e.target.checked } })
                       }
                     />
-                    Etkin
+                    {t('ayarlar.saglayici.etkin')}
                   </label>
                 </div>
               }
             >
               <div className="grid gap-3 lg:grid-cols-2">
-                <Alan etiket="Sunucu adresi">
+                <Alan etiket={t('ayarlar.alan.sunucu')}>
                   <input
                     className="girdi"
                     defaultValue={s.base_url}
@@ -212,7 +214,7 @@ export default function Ayarlar() {
                   />
                 </Alan>
 
-                <Alan etiket="Varsayılan model">
+                <Alan etiket={t('ayarlar.alan.varsayilanmodel')}>
                   {s.cached_models.length > 0 ? (
                     <select
                       className="girdi"
@@ -222,7 +224,7 @@ export default function Ayarlar() {
                         guncelle.mutate({ kod: s.provider_key, govde: { default_model: e.target.value } })
                       }
                     >
-                      <option value="">Seçiniz…</option>
+                      <option value="">{t('ayarlar.alan.seciniz')}</option>
                       {s.cached_models.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.label ?? m.id}
@@ -233,7 +235,7 @@ export default function Ayarlar() {
                     <input
                       className="girdi"
                       defaultValue={s.default_model}
-                      placeholder="Önce model listesini çekin"
+                      placeholder={t('ayarlar.alan.modelyertutucu')}
                       disabled={!yetkiVar('ai:configure')}
                       onBlur={(e) =>
                         e.target.value !== s.default_model &&
@@ -243,7 +245,7 @@ export default function Ayarlar() {
                   )}
                 </Alan>
 
-                <Alan etiket="Zaman aşımı (sn)">
+                <Alan etiket={t('ayarlar.alan.zamanasimi')}>
                   <input
                     className="girdi"
                     type="number"
@@ -261,7 +263,7 @@ export default function Ayarlar() {
                   />
                 </Alan>
 
-                <Alan etiket="Yeniden deneme">
+                <Alan etiket={t('ayarlar.alan.yenidendeneme')}>
                   <input
                     className="girdi"
                     type="number"
@@ -279,7 +281,7 @@ export default function Ayarlar() {
                   />
                 </Alan>
 
-                <Alan etiket="Giriş maliyeti (1K token)">
+                <Alan etiket={t('ayarlar.alan.girismaliyet')}>
                   <input
                     className="girdi"
                     type="number"
@@ -295,7 +297,7 @@ export default function Ayarlar() {
                   />
                 </Alan>
 
-                <Alan etiket="Çıkış maliyeti (1K token)">
+                <Alan etiket={t('ayarlar.alan.cikismaliyet')}>
                   <input
                     className="girdi"
                     type="number"
@@ -323,15 +325,15 @@ export default function Ayarlar() {
                     {s.has_api_key ? (
                       <>
                         <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                          Anahtar tanımlı
+                          {t('ayarlar.anahtar.tanimli')}
                         </span>
                         <span className="ml-2 font-mono" style={{ color: 'var(--metin-2)' }}>
-                          {s.api_key_masked} · parmak izi {s.api_key_fingerprint}
+                          {s.api_key_masked} · {t('ayarlar.anahtar.parmakizi')} {s.api_key_fingerprint}
                         </span>
                       </>
                     ) : (
                       <span className="text-amber-600 dark:text-amber-400">
-                        API anahtarı tanımlı değil — sağlayıcı kullanılamaz.
+                        {t('ayarlar.anahtar.tanimsiz')}
                       </span>
                     )}
                   </div>
@@ -345,19 +347,19 @@ export default function Ayarlar() {
                           setAnahtar('')
                         }}
                       >
-                        {s.has_api_key ? 'Değiştir' : 'Ekle'}
+                        {s.has_api_key ? t('ayarlar.dugme.degistir') : t('ayarlar.dugme.ekle')}
                       </button>
                       {s.has_api_key && (
                         <button
                           type="button"
                           className="dugme dugme-ikincil text-xs"
                           onClick={() => {
-                            if (window.confirm('API anahtarı silinsin mi?')) {
+                            if (window.confirm(t('ayarlar.uyari.anahtarsil'))) {
                               anahtarSil.mutate(s.provider_key)
                             }
                           }}
                         >
-                          Sil
+                          {t('genel.sil')}
                         </button>
                       )}
                     </div>
@@ -378,7 +380,7 @@ export default function Ayarlar() {
                   ) : (
                     <CheckCircle2 className="h-3.5 w-3.5" />
                   )}
-                  Bağlantıyı test et
+                  {t('ayarlar.dugme.baglantitest')}
                 </button>
                 <button
                   type="button"
@@ -386,13 +388,13 @@ export default function Ayarlar() {
                   onClick={() => {
                     const uyari =
                       s.privacy_level === 'yerel_only'
-                        ? 'Küçük bir test isteği gönderilecek. Devam?'
-                        : 'Bu test bulut sağlayıcıya küçük bir istek gönderir ve az miktarda ücret doğurabilir. Devam edilsin mi?'
+                        ? t('ayarlar.uyari.yereltest')
+                        : t('ayarlar.uyari.buluttest')
                     if (window.confirm(uyari)) baglantiTest(s.provider_key, true)
                   }}
                   disabled={testEdilen === s.provider_key}
                 >
-                  Sohbetli test
+                  {t('ayarlar.dugme.sohbetlitest')}
                 </button>
                 <button
                   type="button"
@@ -403,15 +405,16 @@ export default function Ayarlar() {
                   <RefreshCw
                     className={clsx('h-3.5 w-3.5', modelleriCek.isPending && 'animate-spin')}
                   />
-                  Model listesini yenile ({s.cached_models.length})
+                  {t('ayarlar.dugme.modelyenile')} ({s.cached_models.length})
                 </button>
               </div>
 
               <p className="mt-2 text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                Durum: <strong>{s.last_status}</strong>
+                {t('ayarlar.saglayici.durum')} <strong>{s.last_status}</strong>
                 {s.last_checked_at && ` · ${tarihSaat(s.last_checked_at)}`}
                 {s.last_latency_ms !== null && ` · ${s.last_latency_ms} ms`}
-                {s.models_fetched_at && ` · model listesi ${tarihSaat(s.models_fetched_at)}`}
+                {s.models_fetched_at &&
+                  ` · ${t('ayarlar.saglayici.modellistesi')} ${tarihSaat(s.models_fetched_at)}`}
               </p>
               {s.last_error && (
                 <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">{s.last_error}</p>
@@ -423,7 +426,7 @@ export default function Ayarlar() {
 
       <Kip
         acik={anahtarKip !== null}
-        baslik={`${anahtarKip?.display_name ?? ''} API anahtarı`}
+        baslik={`${anahtarKip?.display_name ?? ''} ${t('ayarlar.kip.anahtar')}`}
         onKapat={() => setAnahtarKip(null)}
       >
         <form
@@ -434,11 +437,10 @@ export default function Ayarlar() {
           className="space-y-4"
         >
           <BilgiKutusu>
-            Anahtar tarayıcıdan sunucuya iletilir ve <strong>şifrelenerek</strong> veritabanına
-            yazılır. Bu ekran dışında hiçbir yerde görüntülenmez. Anahtarı e-posta, sohbet veya
-            ekran görüntüsü ile paylaşmayın.
+            {t('ayarlar.kip.bilgioncesi')} <strong>{t('ayarlar.bilgi.anahtarvurgu')}</strong>{' '}
+            {t('ayarlar.kip.bilgisonrasi')}
           </BilgiKutusu>
-          <Alan etiket="API anahtarı" gerekli>
+          <Alan etiket={t('ayarlar.kip.anahtar')} gerekli>
             <input
               className="girdi font-mono"
               type="password"
@@ -452,10 +454,10 @@ export default function Ayarlar() {
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setAnahtarKip(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil" disabled={anahtarKaydet.isPending}>
-              Şifreleyerek kaydet
+              {t('ayarlar.dugme.sifrelikaydet')}
             </button>
           </div>
         </form>

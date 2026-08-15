@@ -8,6 +8,7 @@ import {
   Boxes,
   Cylinder,
   Grape,
+  GraduationCap,
   HardDrive,
   LayoutDashboard,
   ListChecks,
@@ -56,6 +57,7 @@ const MENU: MenuOgesi[] = [
   { yol: '/ai-terminal', etiketAnahtari: 'menu.terminal', simge: <Terminal className="h-4 w-4" />, yetkiler: ['ai:terminal'], grup: 'Yapay Zekâ' },
   { yol: '/denetim', etiketAnahtari: 'menu.denetim', simge: <ScrollText className="h-4 w-4" />, yetkiler: ['audit:read'], grup: 'Sistem' },
   { yol: '/kullanicilar', etiketAnahtari: 'menu.kullanici', simge: <Users className="h-4 w-4" />, yetkiler: ['user:read'], grup: 'Sistem' },
+  { yol: '/egitim', etiketAnahtari: 'menu.egitim', simge: <GraduationCap className="h-4 w-4" />, yetkiler: [], grup: 'Sistem' },
   { yol: '/yedekleme', etiketAnahtari: 'menu.yedekleme', simge: <HardDrive className="h-4 w-4" />, yetkiler: ['backup:manage'], grup: 'Sistem' },
   { yol: '/ayarlar', etiketAnahtari: 'menu.ayarlar', simge: <Settings className="h-4 w-4" />, yetkiler: ['settings:read', 'ai:configure'], grup: 'Sistem' },
 ]
@@ -91,7 +93,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold leading-tight">{t('app.kisa')}</p>
               <p className="truncate text-[10px]" style={{ color: 'var(--metin-2)' }}>
-                Yönetim Sistemi
+                {t('kabuk.altbaslik')}
               </p>
             </div>
           )}
@@ -144,7 +146,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
             type="button"
             onClick={kenarCubuguDegistir}
             className="rounded p-1.5 hover:bg-[var(--yuzey-3)]"
-            aria-label="Menüyü daralt/genişlet"
+            aria-label={t('kabuk.menudaralt')}
           >
             <Menu className="h-4 w-4" />
           </button>
@@ -156,7 +158,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
               type="button"
               onClick={() => navigate('/')}
               className="relative rounded p-1.5 hover:bg-[var(--yuzey-3)]"
-              aria-label={`${uyariSayisi} açık uyarı`}
+              aria-label={`${uyariSayisi} ${t('kabuk.uyari')}`}
             >
               <Bell className="h-4 w-4" />
               <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
@@ -179,7 +181,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
             type="button"
             onClick={() => temaAyarla(tema === 'dark' ? 'light' : 'dark')}
             className="rounded p-1.5 hover:bg-[var(--yuzey-3)]"
-            aria-label="Temayı değiştir"
+            aria-label={t('kabuk.tema')}
           >
             {tema === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -212,7 +214,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
           className="yazdirma-gizle border-t px-4 py-2 text-[11px]"
           style={{ borderColor: 'var(--kenar)', color: 'var(--metin-2)' }}
         >
-          Akıllı Şaraphane Yönetim Sistemi · Yapay zekâ çıktıları karar destek amaçlıdır.
+          {t('app.ad')} · {t('kabuk.altbilgi')}
         </footer>
       </div>
     </div>

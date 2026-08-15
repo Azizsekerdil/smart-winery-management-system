@@ -3,9 +3,11 @@ import { type FormEvent, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Alan, HataKutusu } from '@/components/Ortak'
 import { hataMesaji } from '@/lib/api'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 export default function Giris() {
+  const t = useCeviri()
   const [kullaniciAdi, setKullaniciAdi] = useState('')
   const [parola, setParola] = useState('')
   const [hata, setHata] = useState('')
@@ -21,7 +23,7 @@ export default function Giris() {
       await girisYap(kullaniciAdi.trim(), parola)
       navigate('/', { replace: true })
     } catch (err) {
-      setHata(hataMesaji(err, 'Giriş yapılamadı.'))
+      setHata(hataMesaji(err, t('giris.hata')))
     } finally {
       setGonderiliyor(false)
     }
@@ -45,9 +47,9 @@ export default function Giris() {
             <Wine className="h-7 w-7" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold">Akıllı Şaraphane Yönetim Sistemi</h1>
+            <h1 className="text-lg font-semibold">{t('app.ad')}</h1>
             <p className="mt-1 text-xs" style={{ color: 'var(--metin-2)' }}>
-              Bağdan şişeye tüm üretim süreçleri tek panelde
+              {t('giris.slogan')}
             </p>
           </div>
         </div>
@@ -55,7 +57,7 @@ export default function Giris() {
         <form onSubmit={gonder} className="kart space-y-4 p-5">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
-          <Alan etiket="Kullanıcı adı veya e-posta" gerekli>
+          <Alan etiket={t('giris.kullanici')} gerekli>
             <input
               className="girdi"
               value={kullaniciAdi}
@@ -66,7 +68,7 @@ export default function Giris() {
             />
           </Alan>
 
-          <Alan etiket="Parola" gerekli>
+          <Alan etiket={t('giris.parola')} gerekli>
             <input
               className="girdi"
               type="password"
@@ -83,11 +85,11 @@ export default function Giris() {
             disabled={gonderiliyor || !kullaniciAdi || !parola}
           >
             {gonderiliyor && <Loader2 className="h-4 w-4 animate-spin" />}
-            Giriş yap
+            {t('giris.gonder')}
           </button>
 
           <p className="text-center text-[11px]" style={{ color: 'var(--metin-2)' }}>
-            Hesabınız yoksa sistem yöneticinizle iletişime geçin.
+            {t('giris.yardim')}
           </p>
         </form>
       </div>

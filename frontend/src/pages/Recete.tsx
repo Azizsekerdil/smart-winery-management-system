@@ -5,6 +5,7 @@ import { Alan, Bos, HataKutusu, Kart, Kip, Rozet, SayfaBasligi, Yukleniyor } fro
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, para, sayi, tarihSaat } from '@/lib/bicim'
 import { useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Kupaj {
@@ -30,6 +31,7 @@ interface Kupaj {
 }
 
 export default function Recete() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [sekme, setSekme] = useState<'kupaj' | 'recete'>('kupaj')
@@ -65,7 +67,7 @@ export default function Recete() {
     try {
       const gecerli = bilesenler.filter((b) => b.source_lot_id && b.volume_l)
       if (gecerli.length < 2) {
-        setHata('Kupaj en az iki bileşen içermelidir.')
+        setHata(t('recete.hata.enazikibilesen'))
         return
       }
       await api.post('/blends', {
@@ -116,12 +118,12 @@ export default function Recete() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Reçete ve Kupaj"
-        aciklama="Ürün reçeteleri, kupaj senaryoları ve yetkili onayı"
+        baslik={t('recete.baslik')}
+        aciklama={t('recete.aciklama')}
         eylemler={
           sekme === 'kupaj' && yetkiVar('recipe:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setKipAcik(true)}>
-              <Plus className="h-4 w-4" /> Kupaj senaryosu
+              <Plus className="h-4 w-4" /> {t('recete.dugme.senaryo')}
             </button>
           ) : null
         }
@@ -132,8 +134,8 @@ export default function Recete() {
       <div className="flex gap-1 border-b" style={{ borderColor: 'var(--kenar)' }}>
         {(
           [
-            ['kupaj', 'Kupaj Senaryoları'],
-            ['recete', 'Reçeteler'],
+            ['kupaj', t('recete.sekme.kupaj')],
+            ['recete', t('recete.sekme.recete')],
           ] as const
         ).map(([k, ad]) => (
           <button
@@ -154,10 +156,7 @@ export default function Recete() {
           <Yukleniyor />
         ) : (kupajlar.data?.length ?? 0) === 0 ? (
           <Kart>
-            <Bos
-              metin="Kupaj senaryosu yok."
-              ipucu="En az iki partiden yeni bir kupaj senaryosu oluşturun; sistem alkol, pH ve maliyeti önceden hesaplar."
-            />
+            <Bos metin={t('recete.bos.kupaj')} ipucu={t('recete.bos.kupajipucu')} />
           </Kart>
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -165,7 +164,7 @@ export default function Recete() {
               <Kart
                 key={k.id}
                 baslik={`${k.code} — ${k.name}`}
-                aciklama={`${sayi(k.planned_volume_l, 0)} L · ${k.components.length} bileşen`}
+                aciklama={`${sayi(k.planned_volume_l, 0)} L · ${k.components.length} ${t('recete.kart.bilesen')}`}
                 sag={
                   <Rozet
                     seviye={
@@ -179,9 +178,9 @@ export default function Recete() {
                 <table className="tablo mb-3">
                   <thead>
                     <tr>
-                      <th>Kaynak parti</th>
-                      <th className="text-right">Hacim (L)</th>
-                      <th className="text-right">Oran</th>
+                      <th>{t('recete.tablo.kaynakparti')}</th>
+                      <th className="text-right">{t('recete.tablo.hacim')}</th>
+                      <th className="text-right">{t('recete.tablo.oran')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -204,10 +203,10 @@ export default function Recete() {
 
                 <div className="grid grid-cols-4 gap-2 text-center">
                   {[
-                    ['Alkol', k.predicted_alcohol ? `${sayi(k.predicted_alcohol, 2)} %` : '—'],
-                    ['pH', sayi(k.predicted_ph, 2)],
-                    ['TA', k.predicted_ta ? `${sayi(k.predicted_ta, 2)} g/L` : '—'],
-                    ['Maliyet', k.estimated_cost ? para(k.estimated_cost) : '—'],
+                    [t('recete.olcut.alkol'), k.predicted_alcohol ? `${sayi(k.predicted_alcohol, 2)} %` : '—'],
+                    [t('recete.olcut.ph'), sayi(k.predicted_ph, 2)],
+                    [t('recete.olcut.ta'), k.predicted_ta ? `${sayi(k.predicted_ta, 2)} g/L` : '—'],
+                    [t('recete.olcut.maliyet'), k.estimated_cost ? para(k.estimated_cost) : '—'],
                   ].map(([ad, deger]) => (
                     <div key={ad} className="rounded-lg p-2" style={{ background: 'var(--yuzey-3)' }}>
                       <p className="text-[10px]" style={{ color: 'var(--metin-2)' }}>
@@ -219,7 +218,7 @@ export default function Recete() {
                 </div>
 
                 <p className="mt-2 text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                  Tahminler hacim ağırlıklıdır; pH, H⁺ derişimi üzerinden hesaplanır.
+                  {t('recete.not.tahmin')}
                 </p>
 
                 {(k.status === 'senaryo' || k.status === 'onay_bekliyor') && yetkiVar('recipe:approve') && (
@@ -229,14 +228,14 @@ export default function Recete() {
                       className="dugme dugme-birincil"
                       onClick={() => kupajOnayla(k.id, true)}
                     >
-                      <Check className="h-4 w-4" /> Onayla
+                      <Check className="h-4 w-4" /> {t('genel.onayla')}
                     </button>
                     <button
                       type="button"
                       className="dugme dugme-ikincil"
                       onClick={() => kupajOnayla(k.id, false)}
                     >
-                      Reddet
+                      {t('genel.reddet')}
                     </button>
                   </div>
                 )}
@@ -247,16 +246,19 @@ export default function Recete() {
                     className="dugme dugme-birincil mt-3"
                     onClick={() => {
                       setUygulaId(k.id)
-                      setUygula({ result_lot_name: `${k.name} (kupaj)`, target_tank_id: '' })
+                      setUygula({
+                        result_lot_name: `${k.name} (${t('recete.varsayilan.kupajeki')})`,
+                        target_tank_id: '',
+                      })
                     }}
                   >
-                    <Play className="h-4 w-4" /> Kupajı uygula
+                    <Play className="h-4 w-4" /> {t('recete.dugme.uygula')}
                   </button>
                 )}
 
                 {k.executed_at && (
                   <p className="mt-3 text-xs" style={{ color: 'var(--metin-2)' }}>
-                    Uygulandı: {tarihSaat(k.executed_at)}
+                    {t('recete.kart.uygulandi')}: {tarihSaat(k.executed_at)}
                   </p>
                 )}
               </Kart>
@@ -269,7 +271,7 @@ export default function Recete() {
           <Yukleniyor />
         ) : (receteler.data?.length ?? 0) === 0 ? (
           <Kart>
-            <Bos metin="Reçete yok." />
+            <Bos metin={t('recete.bos.recete')} />
           </Kart>
         ) : (
           <div className="grid gap-4 lg:grid-cols-2">
@@ -277,16 +279,16 @@ export default function Recete() {
               <Kart
                 key={String(r.id)}
                 baslik={`${String(r.code)} — ${String(r.name)} (v${String(r.version)})`}
-                aciklama={`${etiket(String(r.wine_type))} · hedef ${sayi(r.target_volume_l as number, 0)} L`}
+                aciklama={`${etiket(String(r.wine_type))} · ${t('recete.kart.hedef')} ${sayi(r.target_volume_l as number, 0)} L`}
                 sag={<Rozet seviye={r.status === 'onaylandi' ? 'dusuk' : undefined}>{etiket(String(r.status))}</Rozet>}
               >
                 <table className="tablo">
                   <thead>
                     <tr>
-                      <th>Bileşen</th>
-                      <th>Tür</th>
-                      <th className="text-right">Oran/Miktar</th>
-                      <th className="text-right">Maliyet</th>
+                      <th>{t('recete.recetetablo.bilesen')}</th>
+                      <th>{t('recete.recetetablo.tur')}</th>
+                      <th className="text-right">{t('recete.recetetablo.oranmiktar')}</th>
+                      <th className="text-right">{t('recete.recetetablo.maliyet')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -306,7 +308,7 @@ export default function Recete() {
                   <ol className="mt-3 space-y-1 text-xs" style={{ color: 'var(--metin-2)' }}>
                     {(r.process_steps as Record<string, unknown>[]).map((a, i) => (
                       <li key={i}>
-                        {String(a.no)}. {String(a.islem)} — {String(a.sure_gun)} gün
+                        {String(a.no)}. {String(a.islem)} — {String(a.sure_gun)} {t('recete.birim.gun')}
                       </li>
                     ))}
                   </ol>
@@ -317,11 +319,11 @@ export default function Recete() {
         ))}
 
       {/* ------------------------------------------------------ kupaj oluştur */}
-      <Kip acik={kipAcik} baslik="Kupaj senaryosu oluştur" onKapat={() => setKipAcik(false)} genis>
+      <Kip acik={kipAcik} baslik={t('recete.kip.olustur')} onKapat={() => setKipAcik(false)} genis>
         <form onSubmit={kupajOlustur} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Senaryo adı" gerekli>
+            <Alan etiket={t('recete.alan.senaryoadi')} gerekli>
               <input
                 className="girdi"
                 value={form.name}
@@ -330,16 +332,16 @@ export default function Recete() {
                 minLength={2}
               />
             </Alan>
-            <Alan etiket="Hedef tank">
+            <Alan etiket={t('recete.alan.hedeftank')}>
               <select
                 className="girdi"
                 value={form.target_tank_id}
                 onChange={(e) => setForm({ ...form, target_tank_id: e.target.value })}
               >
                 <option value="">—</option>
-                {tankSecenek.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ad} ({sayi(Number(t.ham.free_capacity_l), 0)} L boş)
+                {tankSecenek.data?.map((tk) => (
+                  <option key={tk.id} value={tk.id}>
+                    {tk.ad} ({sayi(Number(tk.ham.free_capacity_l), 0)} L {t('recete.secim.bos')})
                   </option>
                 ))}
               </select>
@@ -347,7 +349,7 @@ export default function Recete() {
           </div>
 
           <div>
-            <p className="mb-2 text-xs font-medium">Bileşen partiler (en az 2)</p>
+            <p className="mb-2 text-xs font-medium">{t('recete.bilesen.baslik')}</p>
             {bilesenler.map((b, i) => (
               <div key={i} className="mb-2 grid gap-2 sm:grid-cols-[2fr_1fr_auto]">
                 <select
@@ -359,7 +361,7 @@ export default function Recete() {
                     setBilesenler(y)
                   }}
                 >
-                  <option value="">Parti seçiniz…</option>
+                  <option value="">{t('recete.secim.partiseciniz')}</option>
                   {partiSecenek.data?.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.ad} — {String(p.ham.name)} ({sayi(Number(p.ham.volume_l), 0)} L)
@@ -370,7 +372,7 @@ export default function Recete() {
                   className="girdi"
                   type="number"
                   step="0.1"
-                  placeholder="Hacim (L)"
+                  placeholder={t('recete.alan.hacim')}
                   value={b.volume_l}
                   onChange={(e) => {
                     const y = [...bilesenler]
@@ -393,30 +395,29 @@ export default function Recete() {
               className="dugme dugme-ikincil"
               onClick={() => setBilesenler([...bilesenler, { source_lot_id: '', volume_l: '' }])}
             >
-              <Plus className="h-3.5 w-3.5" /> Bileşen ekle
+              <Plus className="h-3.5 w-3.5" /> {t('recete.dugme.bilesenekle')}
             </button>
           </div>
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setKipAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Senaryoyu oluştur
+              {t('recete.dugme.senaryoolustur')}
             </button>
           </div>
         </form>
       </Kip>
 
       {/* -------------------------------------------------------- kupaj uygula */}
-      <Kip acik={uygulaId !== null} baslik="Kupajı uygula" onKapat={() => setUygulaId(null)}>
+      <Kip acik={uygulaId !== null} baslik={t('recete.kip.uygula')} onKapat={() => setUygulaId(null)}>
         <form onSubmit={kupajUygula} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-            Uygulama sonucunda yeni bir parti oluşturulur; kaynak partilerin hacmi düşer ve
-            izlenebilirlik bağlantıları otomatik kurulur. Bu işlem geri alınamaz.
+            {t('recete.uygula.not')}
           </p>
-          <Alan etiket="Sonuç parti adı" gerekli>
+          <Alan etiket={t('recete.alan.sonucparti')} gerekli>
             <input
               className="girdi"
               value={uygula.result_lot_name}
@@ -425,26 +426,26 @@ export default function Recete() {
               minLength={2}
             />
           </Alan>
-          <Alan etiket="Hedef tank">
+          <Alan etiket={t('recete.alan.hedeftank')}>
             <select
               className="girdi"
               value={uygula.target_tank_id}
               onChange={(e) => setUygula({ ...uygula, target_tank_id: e.target.value })}
             >
               <option value="">—</option>
-              {tankSecenek.data?.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.ad} ({sayi(Number(t.ham.free_capacity_l), 0)} L boş)
+              {tankSecenek.data?.map((tk) => (
+                <option key={tk.id} value={tk.id}>
+                  {tk.ad} ({sayi(Number(tk.ham.free_capacity_l), 0)} L {t('recete.secim.bos')})
                 </option>
               ))}
             </select>
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setUygulaId(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Uygula
+              {t('recete.dugme.uygulaonay')}
             </button>
           </div>
         </form>

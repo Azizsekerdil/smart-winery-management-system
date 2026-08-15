@@ -7,6 +7,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, sayi, tarihSaat } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Tank {
@@ -28,6 +29,7 @@ interface Tank {
 }
 
 export default function Tanklar() {
+  const t = useCeviri()
   const [gorunum, setGorunum] = useState<'yerlesim' | 'liste'>('yerlesim')
   const [transferAcik, setTransferAcik] = useState(false)
   const [hata, setHata] = useState('')
@@ -87,10 +89,10 @@ export default function Tanklar() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Tanklar"
+        baslik={t('tanklar.baslik')}
         aciklama={
           yerlesim.data
-            ? `Toplam ${sayi(yerlesim.data.total_volume_l, 0)} / ${sayi(yerlesim.data.total_capacity_l, 0)} L · doluluk %${dolulukOrani.toFixed(1)}`
+            ? `${t('tanklar.ozet.toplam')} ${sayi(yerlesim.data.total_volume_l, 0)} / ${sayi(yerlesim.data.total_capacity_l, 0)} L · ${t('tanklar.ozet.doluluk')} %${dolulukOrani.toFixed(1)}`
             : undefined
         }
         eylemler={
@@ -106,13 +108,13 @@ export default function Tanklar() {
                     gorunum === g ? 'bg-[var(--vurgu)] text-[var(--vurgu-yazi)]' : '',
                   )}
                 >
-                  {g === 'yerlesim' ? 'Yerleşim' : 'Liste'}
+                  {g === 'yerlesim' ? t('tanklar.gorunum.yerlesim') : t('tanklar.gorunum.liste')}
                 </button>
               ))}
             </div>
             {yetkiVar('tank:transfer') && (
               <button type="button" className="dugme dugme-birincil" onClick={() => setTransferAcik(true)}>
-                <ArrowRightLeft className="h-4 w-4" /> Transfer
+                <ArrowRightLeft className="h-4 w-4" /> {t('tanklar.dugme.transfer')}
               </button>
             )}
           </>
@@ -125,16 +127,20 @@ export default function Tanklar() {
         ) : (
           <div className="space-y-5">
             {yerlesim.data?.zones.map((bolge) => (
-              <Kart key={bolge.name} baslik={bolge.name} aciklama={`${bolge.tanks.length} tank`}>
+              <Kart
+                key={bolge.name}
+                baslik={bolge.name}
+                aciklama={`${bolge.tanks.length} ${t('tanklar.bolge.tank')}`}
+              >
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
-                  {bolge.tanks.map((t) => {
+                  {bolge.tanks.map((tank) => {
                     const sicaklikSapma =
-                      t.temperature_c !== null &&
-                      t.target_temperature_c !== null &&
-                      Math.abs(t.temperature_c - t.target_temperature_c) > 3
+                      tank.temperature_c !== null &&
+                      tank.target_temperature_c !== null &&
+                      Math.abs(tank.temperature_c - tank.target_temperature_c) > 3
                     return (
                       <div
-                        key={t.id}
+                        key={tank.id}
                         className={clsx(
                           'rounded-lg border p-3 transition-shadow hover:shadow-md',
                           sicaklikSapma && 'border-amber-500/50',
@@ -142,44 +148,49 @@ export default function Tanklar() {
                         style={{ borderColor: sicaklikSapma ? undefined : 'var(--kenar)' }}
                       >
                         <div className="mb-1 flex items-center justify-between">
-                          <span className="font-medium">{t.code}</span>
-                          <Rozet seviye={t.status === 'bos' ? 'dusuk' : t.status === 'dolu' ? 'orta' : undefined}>
-                            {etiket(t.status)}
+                          <span className="font-medium">{tank.code}</span>
+                          <Rozet
+                            seviye={
+                              tank.status === 'bos' ? 'dusuk' : tank.status === 'dolu' ? 'orta' : undefined
+                            }
+                          >
+                            {etiket(tank.status)}
                           </Rozet>
                         </div>
                         <p className="mb-2 truncate text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                          {t.current_lot_code ?? etiket(t.tank_type)}
+                          {tank.current_lot_code ?? etiket(tank.tank_type)}
                         </p>
                         {/* Görsel tank: dikey doluluk */}
                         <div
                           className="relative mx-auto mb-2 h-20 w-12 overflow-hidden rounded-b-lg rounded-t border-2"
                           style={{ borderColor: 'var(--kenar)' }}
-                          title={`${t.fill_percent}% dolu`}
+                          title={`${tank.fill_percent}% ${t('tanklar.tank.dolu')}`}
                         >
                           <div
                             className="absolute bottom-0 w-full transition-all"
                             style={{
-                              height: `${Math.min(100, t.fill_percent)}%`,
+                              height: `${Math.min(100, tank.fill_percent)}%`,
                               background:
                                 'linear-gradient(180deg, rgba(151,31,72,0.85), rgba(92,26,43,0.95))',
                             }}
                           />
                           <span className="absolute inset-0 grid place-items-center text-[10px] font-semibold text-white mix-blend-difference">
-                            %{t.fill_percent.toFixed(0)}
+                            %{tank.fill_percent.toFixed(0)}
                           </span>
                         </div>
                         <p className="text-center text-[11px] tabular-nums" style={{ color: 'var(--metin-2)' }}>
-                          {sayi(t.current_volume_l, 0)}/{sayi(t.capacity_l, 0)} L
+                          {sayi(tank.current_volume_l, 0)}/{sayi(tank.capacity_l, 0)} L
                         </p>
-                        {t.temperature_c !== null && (
+                        {tank.temperature_c !== null && (
                           <p
                             className={clsx(
                               'mt-0.5 text-center text-[11px] tabular-nums',
                               sicaklikSapma && 'font-semibold text-amber-600 dark:text-amber-400',
                             )}
                           >
-                            {sayi(t.temperature_c, 1)} °C
-                            {t.target_temperature_c !== null && ` / ${sayi(t.target_temperature_c, 1)}`}
+                            {sayi(tank.temperature_c, 1)} °C
+                            {tank.target_temperature_c !== null &&
+                              ` / ${sayi(tank.target_temperature_c, 1)}`}
                           </p>
                         )}
                       </div>
@@ -193,13 +204,13 @@ export default function Tanklar() {
       ) : (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '110px' },
-            { anahtar: 'tank_type', baslik: 'Tip', hucre: (r) => etiket(r.tank_type) },
-            { anahtar: 'capacity_l', baslik: 'Kapasite (L)', sagaYasli: true, hucre: (r) => sayi(r.capacity_l, 0) },
-            { anahtar: 'current_volume_l', baslik: 'Dolu (L)', sagaYasli: true, hucre: (r) => sayi(r.current_volume_l, 0) },
+            { anahtar: 'code', baslik: t('tanklar.tablo.kod'), genislik: '110px' },
+            { anahtar: 'tank_type', baslik: t('tanklar.tablo.tip'), hucre: (r) => etiket(r.tank_type) },
+            { anahtar: 'capacity_l', baslik: t('tanklar.tablo.kapasite'), sagaYasli: true, hucre: (r) => sayi(r.capacity_l, 0) },
+            { anahtar: 'current_volume_l', baslik: t('tanklar.tablo.dolu'), sagaYasli: true, hucre: (r) => sayi(r.current_volume_l, 0) },
             {
               anahtar: 'fill_percent',
-              baslik: 'Doluluk',
+              baslik: t('tanklar.tablo.doluluk'),
               genislik: '140px',
               hucre: (r) => (
                 <div className="flex items-center gap-2">
@@ -208,13 +219,13 @@ export default function Tanklar() {
                 </div>
               ),
             },
-            { anahtar: 'status', baslik: 'Durum', hucre: (r) => <Rozet>{etiket(r.status)}</Rozet> },
-            { anahtar: 'cleaning_status', baslik: 'Temizlik', gizleKucuk: true, hucre: (r) => etiket(r.cleaning_status) },
-            { anahtar: 'current_lot_code', baslik: 'Parti', hucre: (r) => r.current_lot_code ?? '—' },
-            { anahtar: 'zone', baslik: 'Bölge', gizleKucuk: true, hucre: (r) => r.zone ?? r.location ?? '—' },
+            { anahtar: 'status', baslik: t('tanklar.tablo.durum'), hucre: (r) => <Rozet>{etiket(r.status)}</Rozet> },
+            { anahtar: 'cleaning_status', baslik: t('tanklar.tablo.temizlik'), gizleKucuk: true, hucre: (r) => etiket(r.cleaning_status) },
+            { anahtar: 'current_lot_code', baslik: t('tanklar.tablo.parti'), hucre: (r) => r.current_lot_code ?? '—' },
+            { anahtar: 'zone', baslik: t('tanklar.tablo.bolge'), gizleKucuk: true, hucre: (r) => r.zone ?? r.location ?? '—' },
             {
               anahtar: 'last_cleaned_at',
-              baslik: 'Son temizlik',
+              baslik: t('tanklar.tablo.sontemizlik'),
               gizleKucuk: true,
               hucre: (r) => tarihSaat(r.last_cleaned_at),
             },
@@ -227,36 +238,34 @@ export default function Tanklar() {
           onSayfa={liste.setSayfa}
           arama={liste.arama}
           onArama={liste.setArama}
-          bosMetin="Tank kaydı yok."
+          bosMetin={t('tanklar.bos')}
         />
       )}
 
       <Kart
         baslik={
           <span className="flex items-center gap-1.5">
-            <Sparkles className="h-4 w-4" style={{ color: 'var(--vurgu)' }} /> İpucu
+            <Sparkles className="h-4 w-4" style={{ color: 'var(--vurgu)' }} /> {t('tanklar.ipucu.baslik')}
           </span>
         }
       >
         <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-          Transfer sırasında sistem kaynak tankta yeterli hacim, hedef tankta yeterli boş kapasite ve
-          temizlik durumunu otomatik denetler. Kirli bir tanka dolum yapılamaz; önce temizlik kaydı
-          girilmelidir.
+          {t('tanklar.ipucu.metin')}
         </p>
       </Kart>
 
-      <Kip acik={transferAcik} baslik="Tank transferi" onKapat={() => setTransferAcik(false)}>
+      <Kip acik={transferAcik} baslik={t('tanklar.kip.baslik')} onKapat={() => setTransferAcik(false)}>
         <form onSubmit={transferYap} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
-          <Alan etiket="Parti" gerekli>
+          <Alan etiket={t('tanklar.form.parti')} gerekli>
             <select
               className="girdi"
               value={form.lot_id}
               onChange={(e) => setForm({ ...form, lot_id: e.target.value })}
               required
             >
-              <option value="">Seçiniz…</option>
+              <option value="">{t('tanklar.form.seciniz')}</option>
               {partiSecenek.data?.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.ad} — {String(p.ham.name)} ({sayi(Number(p.ham.volume_l), 0)} L)
@@ -265,44 +274,44 @@ export default function Tanklar() {
             </select>
           </Alan>
 
-          <Alan etiket="İşlem türü">
+          <Alan etiket={t('tanklar.form.islemturu')}>
             <select
               className="girdi"
               value={form.transfer_type}
               onChange={(e) => setForm({ ...form, transfer_type: e.target.value })}
             >
-              <option value="dolum">Dolum (tanka al)</option>
-              <option value="tank_arasi">Tanklar arası transfer</option>
-              <option value="aktarma">Aktarma (racking)</option>
-              <option value="bosaltim">Boşaltım</option>
+              <option value="dolum">{t('tanklar.islem.dolum')}</option>
+              <option value="tank_arasi">{t('tanklar.islem.tankarasi')}</option>
+              <option value="aktarma">{t('tanklar.islem.aktarma')}</option>
+              <option value="bosaltim">{t('tanklar.islem.bosaltim')}</option>
             </select>
           </Alan>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Kaynak tank" ipucu="Dolumda boş bırakın">
+            <Alan etiket={t('tanklar.form.kaynaktank')} ipucu={t('tanklar.form.kaynakipucu')}>
               <select
                 className="girdi"
                 value={form.from_tank_id}
                 onChange={(e) => setForm({ ...form, from_tank_id: e.target.value })}
               >
                 <option value="">—</option>
-                {tankSecenek.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ad} ({sayi(Number(t.ham.current_volume_l), 0)} L dolu)
+                {tankSecenek.data?.map((tk) => (
+                  <option key={tk.id} value={tk.id}>
+                    {tk.ad} ({sayi(Number(tk.ham.current_volume_l), 0)} {t('tanklar.form.ldolu')})
                   </option>
                 ))}
               </select>
             </Alan>
-            <Alan etiket="Hedef tank" ipucu="Boşaltımda boş bırakın">
+            <Alan etiket={t('tanklar.form.hedeftank')} ipucu={t('tanklar.form.hedefipucu')}>
               <select
                 className="girdi"
                 value={form.to_tank_id}
                 onChange={(e) => setForm({ ...form, to_tank_id: e.target.value })}
               >
                 <option value="">—</option>
-                {tankSecenek.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ad} ({sayi(Number(t.ham.free_capacity_l), 0)} L boş)
+                {tankSecenek.data?.map((tk) => (
+                  <option key={tk.id} value={tk.id}>
+                    {tk.ad} ({sayi(Number(tk.ham.free_capacity_l), 0)} {t('tanklar.form.lbos')})
                   </option>
                 ))}
               </select>
@@ -310,7 +319,7 @@ export default function Tanklar() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Hacim (L)" gerekli>
+            <Alan etiket={t('tanklar.form.hacim')} gerekli>
               <input
                 className="girdi"
                 type="number"
@@ -321,7 +330,7 @@ export default function Tanklar() {
                 required
               />
             </Alan>
-            <Alan etiket="Fire (L)">
+            <Alan etiket={t('tanklar.form.fire')}>
               <input
                 className="girdi"
                 type="number"
@@ -333,7 +342,7 @@ export default function Tanklar() {
             </Alan>
           </div>
 
-          <Alan etiket="Not">
+          <Alan etiket={t('tanklar.form.not')}>
             <input
               className="girdi"
               value={form.notes}
@@ -343,10 +352,10 @@ export default function Tanklar() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setTransferAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Transferi kaydet
+              {t('tanklar.dugme.kaydet')}
             </button>
           </div>
         </form>

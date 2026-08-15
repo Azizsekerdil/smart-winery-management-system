@@ -6,6 +6,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { tarihSaat } from '@/lib/bicim'
 import { useListe } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Kullanici {
@@ -27,6 +28,7 @@ interface Rol {
 }
 
 export default function Kullanicilar() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [kipAcik, setKipAcik] = useState(false)
@@ -108,12 +110,12 @@ export default function Kullanicilar() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Kullanıcılar ve Roller"
-        aciklama="Rol tabanlı yetkilendirme · her rol yalnızca yetkili olduğu ekranları görür"
+        baslik={t('kullanicilar.baslik')}
+        aciklama={t('kullanicilar.aciklama')}
         eylemler={
           yetkiVar('user:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setKipAcik(true)}>
-              <Plus className="h-4 w-4" /> Kullanıcı ekle
+              <Plus className="h-4 w-4" /> {t('kullanicilar.dugme.ekle')}
             </button>
           ) : null
         }
@@ -123,13 +125,18 @@ export default function Kullanicilar() {
 
       <Tablo
         sutunlar={[
-          { anahtar: 'username', baslik: 'Kullanıcı adı', genislik: '140px' },
-          { anahtar: 'full_name', baslik: 'Ad soyad' },
-          { anahtar: 'email', baslik: 'E-posta', gizleKucuk: true },
-          { anahtar: 'department', baslik: 'Departman', gizleKucuk: true, hucre: (r) => r.department ?? '—' },
+          { anahtar: 'username', baslik: t('kullanicilar.tablo.kullaniciadi'), genislik: '140px' },
+          { anahtar: 'full_name', baslik: t('kullanicilar.tablo.adsoyad') },
+          { anahtar: 'email', baslik: t('kullanicilar.tablo.eposta'), gizleKucuk: true },
+          {
+            anahtar: 'department',
+            baslik: t('kullanicilar.tablo.departman'),
+            gizleKucuk: true,
+            hucre: (r) => r.department ?? '—',
+          },
           {
             anahtar: 'roles',
-            baslik: 'Roller',
+            baslik: t('kullanicilar.tablo.roller'),
             hucre: (r) => (
               <div className="flex flex-wrap gap-1">
                 {r.roles.map((rol) => (
@@ -140,27 +147,29 @@ export default function Kullanicilar() {
           },
           {
             anahtar: 'is_active',
-            baslik: 'Durum',
+            baslik: t('kullanicilar.tablo.durum'),
             hucre: (r) => (
-              <Rozet seviye={r.is_active ? 'dusuk' : 'kritik'}>{r.is_active ? 'Aktif' : 'Pasif'}</Rozet>
+              <Rozet seviye={r.is_active ? 'dusuk' : 'kritik'}>
+                {r.is_active ? t('kullanicilar.durum.aktif') : t('kullanicilar.durum.pasif')}
+              </Rozet>
             ),
           },
           {
             anahtar: 'last_login_at',
-            baslik: 'Son giriş',
+            baslik: t('kullanicilar.tablo.songiris'),
             gizleKucuk: true,
             hucre: (r) => tarihSaat(r.last_login_at),
           },
           {
             anahtar: 'islem',
-            baslik: 'İşlem',
+            baslik: t('kullanicilar.tablo.islem'),
             hucre: (r) =>
               yetkiVar('user:write') ? (
                 <div className="flex gap-1">
                   <button
                     type="button"
                     className="dugme dugme-ikincil px-2 py-1"
-                    title="Parola sıfırla"
+                    title={t('kullanicilar.dugme.parolasifirla')}
                     onClick={(e) => {
                       e.stopPropagation()
                       setParolaKip(r)
@@ -176,7 +185,9 @@ export default function Kullanicilar() {
                       void durumDegistir(r)
                     }}
                   >
-                    {r.is_active ? 'Pasife al' : 'Aktifleştir'}
+                    {r.is_active
+                      ? t('kullanicilar.dugme.pasifeal')
+                      : t('kullanicilar.dugme.aktiflestir')}
                   </button>
                 </div>
               ) : null,
@@ -190,16 +201,17 @@ export default function Kullanicilar() {
         onSayfa={liste.setSayfa}
         arama={liste.arama}
         onArama={liste.setArama}
-        bosMetin="Kullanıcı yok."
+        aramaIpucu={t('genel.ara')}
+        bosMetin={t('kullanicilar.bos.metin')}
       />
 
       <Kart
         baslik={
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4" /> Rol ve yetki kataloğu
+            <ShieldCheck className="h-4 w-4" /> {t('kullanicilar.kart.rolkatalog')}
           </span>
         }
-        aciklama="Bir role tıklayarak sahip olduğu yetkileri görebilirsiniz"
+        aciklama={t('kullanicilar.kart.rolaciklama')}
       >
         <div className="flex flex-wrap gap-2">
           {roller.data?.map((r) => (
@@ -212,7 +224,7 @@ export default function Kullanicilar() {
             >
               <p className="font-medium">{r.ad}</p>
               <p className="text-[11px]" style={{ color: 'var(--metin-2)' }}>
-                {r.yetkiler.length} yetki
+                {r.yetkiler.length} {t('kullanicilar.rol.yetkisayisi')}
               </p>
             </button>
           ))}
@@ -220,11 +232,11 @@ export default function Kullanicilar() {
       </Kart>
 
       {/* -------------------------------------------------------- yeni kullanıcı */}
-      <Kip acik={kipAcik} baslik="Kullanıcı ekle" onKapat={() => setKipAcik(false)}>
+      <Kip acik={kipAcik} baslik={t('kullanicilar.dugme.ekle')} onKapat={() => setKipAcik(false)}>
         <form onSubmit={kullaniciOlustur} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Kullanıcı adı" gerekli>
+            <Alan etiket={t('kullanicilar.tablo.kullaniciadi')} gerekli>
               <input
                 className="girdi"
                 value={form.username}
@@ -234,7 +246,7 @@ export default function Kullanicilar() {
                 required
               />
             </Alan>
-            <Alan etiket="E-posta" gerekli>
+            <Alan etiket={t('kullanicilar.tablo.eposta')} gerekli>
               <input
                 className="girdi"
                 type="email"
@@ -245,7 +257,7 @@ export default function Kullanicilar() {
             </Alan>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Ad soyad" gerekli>
+            <Alan etiket={t('kullanicilar.tablo.adsoyad')} gerekli>
               <input
                 className="girdi"
                 value={form.full_name}
@@ -254,7 +266,7 @@ export default function Kullanicilar() {
                 required
               />
             </Alan>
-            <Alan etiket="Departman">
+            <Alan etiket={t('kullanicilar.tablo.departman')}>
               <input
                 className="girdi"
                 value={form.department}
@@ -262,7 +274,7 @@ export default function Kullanicilar() {
               />
             </Alan>
           </div>
-          <Alan etiket="Roller" gerekli ipucu="Birden fazla rol seçebilirsiniz (Ctrl ile)">
+          <Alan etiket={t('kullanicilar.tablo.roller')} gerekli ipucu={t('kullanicilar.form.rolipucu')}>
             <select
               className="girdi"
               multiple
@@ -279,9 +291,9 @@ export default function Kullanicilar() {
             </select>
           </Alan>
           <Alan
-            etiket="Geçici parola"
+            etiket={t('kullanicilar.form.geciciparola')}
             gerekli
-            ipucu="En az 10 karakter; büyük harf, küçük harf ve rakam içermeli. Kullanıcı ilk girişte değiştirir."
+            ipucu={t('kullanicilar.form.parolaipucu')}
           >
             <input
               className="girdi"
@@ -294,10 +306,10 @@ export default function Kullanicilar() {
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setKipAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Oluştur
+              {t('kullanicilar.dugme.olustur')}
             </button>
           </div>
         </form>
@@ -306,16 +318,13 @@ export default function Kullanicilar() {
       {/* --------------------------------------------------------- parola sıfırla */}
       <Kip
         acik={parolaKip !== null}
-        baslik={`Parola sıfırla — ${parolaKip?.username ?? ''}`}
+        baslik={`${t('kullanicilar.dugme.parolasifirla')} — ${parolaKip?.username ?? ''}`}
         onKapat={() => setParolaKip(null)}
       >
         <form onSubmit={parolaSifirla} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
-          <BilgiKutusu>
-            Parola sıfırlandığında kullanıcının tüm oturumları kapatılır ve ilk girişte parola
-            değiştirmesi istenir. İşlem denetim günlüğüne kaydedilir.
-          </BilgiKutusu>
-          <Alan etiket="Yeni geçici parola" gerekli>
+          <BilgiKutusu>{t('kullanicilar.parola.bilgi')}</BilgiKutusu>
+          <Alan etiket={t('kullanicilar.form.yenigeciciparola')} gerekli>
             <input
               className="girdi"
               type="password"
@@ -327,10 +336,10 @@ export default function Kullanicilar() {
           </Alan>
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setParolaKip(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              Sıfırla
+              {t('kullanicilar.dugme.sifirla')}
             </button>
           </div>
         </form>
@@ -341,7 +350,7 @@ export default function Kullanicilar() {
         {rolKip && (
           <div className="space-y-2">
             <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-              {rolKip.yetkiler.length} yetki
+              {rolKip.yetkiler.length} {t('kullanicilar.rol.yetkisayisi')}
             </p>
             <div className="grid gap-1 sm:grid-cols-2">
               {rolKip.yetkiler.map((y) => (

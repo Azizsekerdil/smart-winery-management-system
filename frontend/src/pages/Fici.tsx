@@ -7,6 +7,7 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, sayi } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 interface Fici {
@@ -28,6 +29,7 @@ interface Fici {
 }
 
 export default function Fici() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [gorunum, setGorunum] = useState<'harita' | 'liste'>('harita')
@@ -80,10 +82,10 @@ export default function Fici() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Fıçı ve Mahzen"
+        baslik={t('fici.baslik')}
         aciklama={
           harita.data
-            ? `${harita.data.filled_barrels}/${harita.data.total_barrels} fıçı dolu · ${sayi(harita.data.total_volume_l, 0)} L · toplam fire ${sayi(harita.data.total_loss_l, 1)} L`
+            ? `${harita.data.filled_barrels}/${harita.data.total_barrels} ${t('fici.ozet.dolu')} · ${sayi(harita.data.total_volume_l, 0)} L · ${t('fici.ozet.toplamfire')} ${sayi(harita.data.total_loss_l, 1)} L`
             : undefined
         }
         eylemler={
@@ -98,7 +100,7 @@ export default function Fici() {
                   gorunum === g ? 'bg-[var(--vurgu)] text-[var(--vurgu-yazi)]' : '',
                 )}
               >
-                {g === 'harita' ? 'Mahzen haritası' : 'Liste'}
+                {g === 'harita' ? t('fici.gorunum.harita') : t('fici.gorunum.liste')}
               </button>
             ))}
           </div>
@@ -112,12 +114,16 @@ export default function Fici() {
           <Yukleniyor />
         ) : (harita.data?.zones.length ?? 0) === 0 ? (
           <Kart>
-            <Bos metin="Fıçı kaydı yok." />
+            <Bos metin={t('fici.bos.kayit')} />
           </Kart>
         ) : (
           <div className="space-y-5">
             {harita.data?.zones.map((bolge) => (
-              <Kart key={bolge.name} baslik={bolge.name} aciklama={`${bolge.barrels.length} fıçı`}>
+              <Kart
+                key={bolge.name}
+                baslik={bolge.name}
+                aciklama={`${bolge.barrels.length} ${t('fici.kart.fici')}`}
+              >
                 <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
                   {bolge.barrels.map((f) => {
                     const doluluk = (f.current_volume_l / Math.max(1, f.capacity_l)) * 100
@@ -166,7 +172,7 @@ export default function Fici() {
                         </p>
                         {f.aging_days !== null && (
                           <p className="text-center text-[10px]" style={{ color: 'var(--metin-2)' }}>
-                            {f.aging_days} gün
+                            {f.aging_days} {t('fici.birim.gun')}
                           </p>
                         )}
                       </button>
@@ -180,20 +186,60 @@ export default function Fici() {
       ) : (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '100px' },
-            { anahtar: 'oak_type', baslik: 'Meşe', hucre: (r) => etiket(r.oak_type) },
-            { anahtar: 'cooper', baslik: 'Üretici', gizleKucuk: true, hucre: (r) => r.cooper ?? '—' },
-            { anahtar: 'toast_level', baslik: 'Kavurma', gizleKucuk: true, hucre: (r) => etiket(r.toast_level) },
-            { anahtar: 'age_years', baslik: 'Yaş', sagaYasli: true, hucre: (r) => (r.age_years !== null ? `${r.age_years} yıl` : '—') },
-            { anahtar: 'capacity_l', baslik: 'Kapasite', sagaYasli: true, hucre: (r) => `${sayi(r.capacity_l, 0)} L` },
-            { anahtar: 'current_volume_l', baslik: 'Dolu', sagaYasli: true, hucre: (r) => `${sayi(r.current_volume_l, 0)} L` },
-            { anahtar: 'status', baslik: 'Durum', hucre: (r) => <Rozet>{etiket(r.status)}</Rozet> },
-            { anahtar: 'current_lot_code', baslik: 'Parti', hucre: (r) => r.current_lot_code ?? '—' },
-            { anahtar: 'aging_days', baslik: 'Olgunlaşma', sagaYasli: true, hucre: (r) => (r.aging_days !== null ? `${r.aging_days} gün` : '—') },
-            { anahtar: 'total_loss_l', baslik: 'Fire (L)', sagaYasli: true, gizleKucuk: true, hucre: (r) => sayi(r.total_loss_l, 1) },
+            { anahtar: 'code', baslik: t('fici.tablo.kod'), genislik: '100px' },
+            { anahtar: 'oak_type', baslik: t('fici.tablo.mese'), hucre: (r) => etiket(r.oak_type) },
+            {
+              anahtar: 'cooper',
+              baslik: t('fici.tablo.uretici'),
+              gizleKucuk: true,
+              hucre: (r) => r.cooper ?? '—',
+            },
+            {
+              anahtar: 'toast_level',
+              baslik: t('fici.tablo.kavurma'),
+              gizleKucuk: true,
+              hucre: (r) => etiket(r.toast_level),
+            },
+            {
+              anahtar: 'age_years',
+              baslik: t('fici.tablo.yas'),
+              sagaYasli: true,
+              hucre: (r) => (r.age_years !== null ? `${r.age_years} ${t('fici.birim.yil')}` : '—'),
+            },
+            {
+              anahtar: 'capacity_l',
+              baslik: t('fici.tablo.kapasite'),
+              sagaYasli: true,
+              hucre: (r) => `${sayi(r.capacity_l, 0)} L`,
+            },
+            {
+              anahtar: 'current_volume_l',
+              baslik: t('fici.tablo.dolu'),
+              sagaYasli: true,
+              hucre: (r) => `${sayi(r.current_volume_l, 0)} L`,
+            },
+            { anahtar: 'status', baslik: t('fici.tablo.durum'), hucre: (r) => <Rozet>{etiket(r.status)}</Rozet> },
+            {
+              anahtar: 'current_lot_code',
+              baslik: t('fici.tablo.parti'),
+              hucre: (r) => r.current_lot_code ?? '—',
+            },
+            {
+              anahtar: 'aging_days',
+              baslik: t('fici.tablo.olgunlasma'),
+              sagaYasli: true,
+              hucre: (r) => (r.aging_days !== null ? `${r.aging_days} ${t('fici.birim.gun')}` : '—'),
+            },
+            {
+              anahtar: 'total_loss_l',
+              baslik: t('fici.tablo.fire'),
+              sagaYasli: true,
+              gizleKucuk: true,
+              hucre: (r) => sayi(r.total_loss_l, 1),
+            },
             {
               anahtar: 'qr',
-              baslik: 'QR',
+              baslik: t('fici.tablo.qr'),
               genislik: '50px',
               hucre: (r) => (
                 <a
@@ -229,46 +275,47 @@ export default function Fici() {
                 }
               : undefined
           }
-          bosMetin="Fıçı kaydı yok."
+          bosMetin={t('fici.bos.kayit')}
         />
       )}
 
       <Kip
         acik={hareketFici !== null}
-        baslik={`Fıçı hareketi — ${hareketFici?.code ?? ''}`}
+        baslik={`${t('fici.kip.hareket')} — ${hareketFici?.code ?? ''}`}
         onKapat={() => setHareketFici(null)}
       >
         <form onSubmit={hareketKaydet} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
           <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-            Mevcut: {sayi(hareketFici?.current_volume_l, 1)} / {sayi(hareketFici?.capacity_l, 0)} L ·
-            durum: {etiket(hareketFici?.status)}
+            {t('fici.hareket.mevcut')}: {sayi(hareketFici?.current_volume_l, 1)} /{' '}
+            {sayi(hareketFici?.capacity_l, 0)} L · {t('fici.hareket.durum')}:{' '}
+            {etiket(hareketFici?.status)}
           </p>
 
-          <Alan etiket="İşlem türü" gerekli>
+          <Alan etiket={t('fici.alan.islemturu')} gerekli>
             <select
               className="girdi"
               value={hareket.movement_type}
               onChange={(e) => setHareket({ ...hareket, movement_type: e.target.value })}
             >
-              <option value="dolum">Dolum</option>
-              <option value="topping">Üst tamamlama (topping)</option>
-              <option value="bosaltim">Boşaltım</option>
-              <option value="aktarma">Aktarma</option>
-              <option value="temizlik">Temizlik</option>
-              <option value="onarim">Onarım</option>
+              <option value="dolum">{t('fici.hareket.dolum')}</option>
+              <option value="topping">{t('fici.hareket.topping')}</option>
+              <option value="bosaltim">{t('fici.hareket.bosaltim')}</option>
+              <option value="aktarma">{t('fici.hareket.aktarma')}</option>
+              <option value="temizlik">{t('fici.hareket.temizlik')}</option>
+              <option value="onarim">{t('fici.hareket.onarim')}</option>
             </select>
           </Alan>
 
           {(hareket.movement_type === 'dolum' || hareket.movement_type === 'topping') && (
-            <Alan etiket="Parti" gerekli={hareket.movement_type === 'dolum'}>
+            <Alan etiket={t('fici.alan.parti')} gerekli={hareket.movement_type === 'dolum'}>
               <select
                 className="girdi"
                 value={hareket.lot_id}
                 onChange={(e) => setHareket({ ...hareket, lot_id: e.target.value })}
                 required={hareket.movement_type === 'dolum'}
               >
-                <option value="">Seçiniz…</option>
+                <option value="">{t('fici.secim.seciniz')}</option>
                 {partiSecenek.data?.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.ad} — {String(p.ham.name)} ({sayi(Number(p.ham.volume_l), 0)} L)
@@ -279,7 +326,7 @@ export default function Fici() {
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Hacim (L)">
+            <Alan etiket={t('fici.alan.hacim')}>
               <input
                 className="girdi"
                 type="number"
@@ -289,7 +336,7 @@ export default function Fici() {
                 onChange={(e) => setHareket({ ...hareket, volume_l: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Fire (L)">
+            <Alan etiket={t('fici.alan.fire')}>
               <input
                 className="girdi"
                 type="number"
@@ -301,7 +348,7 @@ export default function Fici() {
             </Alan>
           </div>
 
-          <Alan etiket="Not">
+          <Alan etiket={t('fici.alan.not')}>
             <input
               className="girdi"
               value={hareket.notes}
@@ -311,10 +358,10 @@ export default function Fici() {
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setHareketFici(null)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              <Droplets className="h-4 w-4" /> Kaydet
+              <Droplets className="h-4 w-4" /> {t('genel.kaydet')}
             </button>
           </div>
         </form>

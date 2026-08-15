@@ -5,17 +5,20 @@ import { Grafik } from '@/components/Grafik'
 import { Bos, HataKutusu, Kart, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api, dosyaIndir, hataMesaji } from '@/lib/api'
 import { para, sayi, yuzde } from '@/lib/bicim'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
+/** `ad` ve `aciklama` alanları çeviri anahtarı tutar; metne render sırasında çevrilir. */
 const RAPORLAR = [
-  { kod: 'uretim', ad: 'Üzüm kabul / üretim', aciklama: 'Kantar kayıtları, kalite ve tutarlar' },
-  { kod: 'maliyet', ad: 'Parti bazlı maliyet', aciklama: 'Üzüm, katkı, ambalaj ve dolaylı giderler' },
-  { kod: 'stok', ad: 'Stok durumu', aciklama: 'Mevcut miktar, minimum stok, değer' },
-  { kod: 'laboratuvar', ad: 'Laboratuvar analizleri', aciklama: 'Tüm parametreler ve onay durumu' },
-  { kod: 'fermantasyon', ad: 'Fermantasyon', aciklama: 'Başlangıç/bitiş, maya, ölçüm sayısı' },
+  { kod: 'uretim', ad: 'raporlar.rapor.uretim.ad', aciklama: 'raporlar.rapor.uretim.aciklama' },
+  { kod: 'maliyet', ad: 'raporlar.rapor.maliyet.ad', aciklama: 'raporlar.rapor.maliyet.aciklama' },
+  { kod: 'stok', ad: 'raporlar.rapor.stok.ad', aciklama: 'raporlar.rapor.stok.aciklama' },
+  { kod: 'laboratuvar', ad: 'raporlar.rapor.laboratuvar.ad', aciklama: 'raporlar.rapor.laboratuvar.aciklama' },
+  { kod: 'fermantasyon', ad: 'raporlar.rapor.fermantasyon.ad', aciklama: 'raporlar.rapor.fermantasyon.aciklama' },
 ]
 
 export default function Raporlar() {
+  const t = useCeviri()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [hata, setHata] = useState('')
   const [indiriliyor, setIndiriliyor] = useState('')
@@ -47,8 +50,8 @@ export default function Raporlar() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Raporlar"
-        aciklama="Üretim performansı, maliyet analizi ve dışa aktarma"
+        baslik={t('raporlar.baslik')}
+        aciklama={t('raporlar.aciklama')}
       />
 
       {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
@@ -60,12 +63,12 @@ export default function Raporlar() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
             {[
-              ['Üzüm kabulü', `${sayi(uretim.data.intake_kg, 0)} kg`],
-              ['Kabul sayısı', sayi(uretim.data.intake_count, 0)],
-              ['Şişelenen', `${sayi(uretim.data.bottles_produced, 0)} şişe`],
-              ['Aktif parti', sayi(uretim.data.active_lots, 0)],
+              [t('raporlar.ozet.uzumkabulu'), `${sayi(uretim.data.intake_kg, 0)} kg`],
+              [t('raporlar.ozet.kabulsayisi'), sayi(uretim.data.intake_count, 0)],
+              [t('raporlar.ozet.siselenen'), `${sayi(uretim.data.bottles_produced, 0)} ${t('raporlar.birim.sise')}`],
+              [t('raporlar.ozet.aktifparti'), sayi(uretim.data.active_lots, 0)],
               [
-                'Verim',
+                t('raporlar.ozet.verim'),
                 uretim.data.yield_l_per_kg ? `${sayi(uretim.data.yield_l_per_kg, 3)} L/kg` : '—',
               ],
             ].map(([ad, deger]) => (
@@ -79,7 +82,7 @@ export default function Raporlar() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <Kart baslik="Çeşit bazlı üzüm kabulü">
+            <Kart baslik={t('raporlar.grafik.cesit')}>
               <Grafik
                 veriVar={uretim.data.by_variety.length > 0}
                 secenek={{
@@ -102,7 +105,7 @@ export default function Raporlar() {
               />
             </Kart>
 
-            <Kart baslik="Aylık üzüm kabulü">
+            <Kart baslik={t('raporlar.grafik.aylik')}>
               <Grafik
                 veriVar={uretim.data.by_month.length > 0}
                 secenek={{
@@ -128,25 +131,25 @@ export default function Raporlar() {
 
       {/* ---------------------------------------------------- maliyet tablosu */}
       {yetkiVar('cost:read') && (
-        <Kart baslik="Parti bazlı maliyet özeti" govdeSinif="p-0">
+        <Kart baslik={t('raporlar.maliyet.baslik')} govdeSinif="p-0">
           {maliyet.isLoading ? (
             <Yukleniyor />
           ) : (maliyet.data?.length ?? 0) === 0 ? (
-            <Bos metin="Maliyet hesaplanacak parti yok." />
+            <Bos metin={t('raporlar.maliyet.bos')} />
           ) : (
             <div className="overflow-x-auto">
               <table className="tablo">
                 <thead>
                   <tr>
-                    <th>Parti</th>
-                    <th>Ad</th>
-                    <th className="text-right">Rekolte</th>
-                    <th className="text-right">Hacim (L)</th>
-                    <th className="text-right">Toplam maliyet</th>
-                    <th className="text-right">TRY/L</th>
-                    <th className="text-right">TRY/şişe</th>
-                    <th className="text-right">Şişe</th>
-                    <th className="text-right">Fire</th>
+                    <th>{t('raporlar.maliyet.parti')}</th>
+                    <th>{t('raporlar.maliyet.ad')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.rekolte')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.hacim')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.toplammaliyet')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.tryl')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.trysise')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.sise')}</th>
+                    <th className="text-right">{t('raporlar.maliyet.fire')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -174,11 +177,11 @@ export default function Raporlar() {
 
       {/* ------------------------------------------------------- dışa aktarma */}
       <Kart
-        baslik="Dışa aktarma"
-        aciklama="Excel, CSV ve PDF biçimlerinde indirin · her indirme denetim günlüğüne yazılır"
+        baslik={t('raporlar.disaaktar.baslik')}
+        aciklama={t('raporlar.disaaktar.aciklama')}
       >
         {!yetkiVar('report:export') ? (
-          <Bos metin="Dışa aktarma yetkiniz yok." />
+          <Bos metin={t('raporlar.disaaktar.yetkiyok')} />
         ) : (
           <div className="space-y-2">
             {RAPORLAR.map((r) => (
@@ -188,9 +191,9 @@ export default function Raporlar() {
                 style={{ borderColor: 'var(--kenar)' }}
               >
                 <div>
-                  <p className="text-sm font-medium">{r.ad}</p>
+                  <p className="text-sm font-medium">{t(r.ad)}</p>
                   <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-                    {r.aciklama}
+                    {t(r.aciklama)}
                   </p>
                 </div>
                 <div className="flex gap-2">

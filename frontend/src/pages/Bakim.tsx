@@ -6,9 +6,11 @@ import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
 import { etiket, para, sayi, tarih, tarihSaat } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
+import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
 
 export default function Bakim() {
+  const t = useCeviri()
   const istemci = useQueryClient()
   const yetkiVar = useOturum((s) => s.yetkiVar)
   const [sekme, setSekme] = useState<'ekipman' | 'kayit'>('ekipman')
@@ -78,12 +80,12 @@ export default function Bakim() {
   return (
     <div className="space-y-5">
       <SayfaBasligi
-        baslik="Bakım ve Temizlik"
-        aciklama="Ekipman bakımı, arıza kayıtları ve CIP/temizlik doğrulaması"
+        baslik={t('bakim.baslik')}
+        aciklama={t('bakim.aciklama')}
         eylemler={
           yetkiVar('maintenance:write') ? (
             <button type="button" className="dugme dugme-birincil" onClick={() => setKipAcik(true)}>
-              <Plus className="h-4 w-4" /> Bakım kaydı
+              <Plus className="h-4 w-4" /> {t('bakim.dugme.yenikayit')}
             </button>
           ) : null
         }
@@ -93,18 +95,18 @@ export default function Bakim() {
 
       {(yaklasan.data?.length ?? 0) > 0 && (
         <Kart
-          baslik="Yaklaşan ve geciken bakımlar"
-          aciklama={`${gecikmis.length} gecikmiş · ${(yaklasan.data?.length ?? 0) - gecikmis.length} yaklaşan`}
+          baslik={t('bakim.yaklasan.baslik')}
+          aciklama={`${gecikmis.length} ${t('bakim.yaklasan.gecikmis')} · ${(yaklasan.data?.length ?? 0) - gecikmis.length} ${t('bakim.yaklasan.yaklasan')}`}
           govdeSinif="p-0"
         >
           <table className="tablo">
             <thead>
               <tr>
-                <th>Ekipman</th>
-                <th>Tür</th>
-                <th>Planlanan tarih</th>
-                <th className="text-right">Kalan gün</th>
-                <th>Durum</th>
+                <th>{t('bakim.yaklasan.ekipman')}</th>
+                <th>{t('bakim.yaklasan.tur')}</th>
+                <th>{t('bakim.yaklasan.planlanantarih')}</th>
+                <th className="text-right">{t('bakim.yaklasan.kalangun')}</th>
+                <th>{t('bakim.yaklasan.durum')}</th>
               </tr>
             </thead>
             <tbody>
@@ -117,10 +119,10 @@ export default function Bakim() {
                     {y.overdue ? (
                       <span className="font-semibold text-amber-600 dark:text-amber-400">
                         <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
-                        {Math.abs(Number(y.days_left))} gün gecikti
+                        {Math.abs(Number(y.days_left))} {t('bakim.yaklasan.gungecikti')}
                       </span>
                     ) : (
-                      `${Number(y.days_left)} gün`
+                      `${Number(y.days_left)} ${t('bakim.birim.gun')}`
                     )}
                   </td>
                   <td>
@@ -138,8 +140,8 @@ export default function Bakim() {
       <div className="flex gap-1 border-b" style={{ borderColor: 'var(--kenar)' }}>
         {(
           [
-            ['ekipman', 'Ekipmanlar'],
-            ['kayit', 'Bakım Kayıtları'],
+            ['ekipman', t('bakim.sekme.ekipman')],
+            ['kayit', t('bakim.sekme.kayit')],
           ] as const
         ).map(([k, ad]) => (
           <button
@@ -158,27 +160,27 @@ export default function Bakim() {
       {sekme === 'ekipman' ? (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '100px' },
-            { anahtar: 'name', baslik: 'Ekipman' },
-            { anahtar: 'equipment_type', baslik: 'Tür', hucre: (r) => etiket(r.equipment_type as string) },
-            { anahtar: 'manufacturer', baslik: 'Üretici', gizleKucuk: true, hucre: (r) => (r.manufacturer as string) ?? '—' },
+            { anahtar: 'code', baslik: t('bakim.ekipman.kod'), genislik: '100px' },
+            { anahtar: 'name', baslik: t('bakim.ekipman.ad') },
+            { anahtar: 'equipment_type', baslik: t('bakim.ekipman.tur'), hucre: (r) => etiket(r.equipment_type as string) },
+            { anahtar: 'manufacturer', baslik: t('bakim.ekipman.uretici'), gizleKucuk: true, hucre: (r) => (r.manufacturer as string) ?? '—' },
             {
               anahtar: 'status',
-              baslik: 'Durum',
+              baslik: t('bakim.ekipman.durum'),
               hucre: (r) => (
                 <Rozet seviye={r.status === 'arizali' ? 'kritik' : r.status === 'calisiyor' ? 'dusuk' : 'orta'}>
                   {etiket(r.status as string)}
                 </Rozet>
               ),
             },
-            { anahtar: 'last_maintenance_at', baslik: 'Son bakım', hucre: (r) => tarih(r.last_maintenance_at as string) },
-            { anahtar: 'next_maintenance_at', baslik: 'Sonraki bakım', hucre: (r) => tarih(r.next_maintenance_at as string) },
+            { anahtar: 'last_maintenance_at', baslik: t('bakim.ekipman.sonbakim'), hucre: (r) => tarih(r.last_maintenance_at as string) },
+            { anahtar: 'next_maintenance_at', baslik: t('bakim.ekipman.sonrakibakim'), hucre: (r) => tarih(r.next_maintenance_at as string) },
             {
               anahtar: 'maintenance_due_days',
-              baslik: 'Kalan',
+              baslik: t('bakim.ekipman.kalan'),
               sagaYasli: true,
               hucre: (r) =>
-                r.maintenance_due_days === null ? '—' : `${Number(r.maintenance_due_days)} gün`,
+                r.maintenance_due_days === null ? '—' : `${Number(r.maintenance_due_days)} ${t('bakim.birim.gun')}`,
             },
           ]}
           satirlar={ekipmanlar.satirlar}
@@ -189,20 +191,20 @@ export default function Bakim() {
           onSayfa={ekipmanlar.setSayfa}
           arama={ekipmanlar.arama}
           onArama={ekipmanlar.setArama}
-          bosMetin="Ekipman kaydı yok."
+          bosMetin={t('bakim.ekipman.bos')}
         />
       ) : (
         <Tablo
           sutunlar={[
-            { anahtar: 'code', baslik: 'Kod', genislik: '130px' },
-            { anahtar: 'kind', baslik: 'Tür', hucre: (r) => <Rozet>{etiket(r.kind as string)}</Rozet> },
-            { anahtar: 'title', baslik: 'Başlık' },
-            { anahtar: 'equipment_name', baslik: 'Ekipman', hucre: (r) => (r.equipment_name as string) ?? (r.tank_code as string) ?? '—' },
-            { anahtar: 'started_at', baslik: 'Başlangıç', hucre: (r) => tarihSaat(r.started_at as string) },
-            { anahtar: 'finished_at', baslik: 'Bitiş', gizleKucuk: true, hucre: (r) => tarihSaat(r.finished_at as string) },
-            { anahtar: 'downtime_minutes', baslik: 'Duruş (dk)', sagaYasli: true, gizleKucuk: true, hucre: (r) => sayi(r.downtime_minutes as number, 0) },
-            { anahtar: 'cost', baslik: 'Maliyet', sagaYasli: true, hucre: (r) => para(r.cost as number) },
-            { anahtar: 'responsible_name', baslik: 'Sorumlu', gizleKucuk: true, hucre: (r) => (r.responsible_name as string) ?? '—' },
+            { anahtar: 'code', baslik: t('bakim.kayit.kod'), genislik: '130px' },
+            { anahtar: 'kind', baslik: t('bakim.kayit.tur'), hucre: (r) => <Rozet>{etiket(r.kind as string)}</Rozet> },
+            { anahtar: 'title', baslik: t('bakim.kayit.baslik') },
+            { anahtar: 'equipment_name', baslik: t('bakim.kayit.ekipman'), hucre: (r) => (r.equipment_name as string) ?? (r.tank_code as string) ?? '—' },
+            { anahtar: 'started_at', baslik: t('bakim.kayit.baslangic'), hucre: (r) => tarihSaat(r.started_at as string) },
+            { anahtar: 'finished_at', baslik: t('bakim.kayit.bitis'), gizleKucuk: true, hucre: (r) => tarihSaat(r.finished_at as string) },
+            { anahtar: 'downtime_minutes', baslik: t('bakim.kayit.durus'), sagaYasli: true, gizleKucuk: true, hucre: (r) => sayi(r.downtime_minutes as number, 0) },
+            { anahtar: 'cost', baslik: t('bakim.kayit.maliyet'), sagaYasli: true, hucre: (r) => para(r.cost as number) },
+            { anahtar: 'responsible_name', baslik: t('bakim.kayit.sorumlu'), gizleKucuk: true, hucre: (r) => (r.responsible_name as string) ?? '—' },
           ]}
           satirlar={kayitlar.satirlar}
           yukleniyor={kayitlar.isLoading}
@@ -212,30 +214,30 @@ export default function Bakim() {
           onSayfa={kayitlar.setSayfa}
           arama={kayitlar.arama}
           onArama={kayitlar.setArama}
-          bosMetin="Bakım kaydı yok."
+          bosMetin={t('bakim.kayit.bos')}
         />
       )}
 
-      <Kip acik={kipAcik} baslik="Bakım / temizlik kaydı" onKapat={() => setKipAcik(false)}>
+      <Kip acik={kipAcik} baslik={t('bakim.kip.baslik')} onKapat={() => setKipAcik(false)}>
         <form onSubmit={kaydet} className="space-y-4">
           {hata && <HataKutusu mesaj={hata} onKapat={() => setHata('')} />}
 
-          <Alan etiket="Kayıt türü" gerekli>
+          <Alan etiket={t('bakim.form.tur')} gerekli>
             <select
               className="girdi"
               value={form.kind}
               onChange={(e) => setForm({ ...form, kind: e.target.value })}
             >
-              <option value="periyodik">Periyodik bakım</option>
-              <option value="ariza">Arıza</option>
-              <option value="kalibrasyon">Kalibrasyon</option>
-              <option value="cip">CIP (yerinde temizlik)</option>
-              <option value="temizlik">Temizlik</option>
+              <option value="periyodik">{t('bakim.tur.periyodik')}</option>
+              <option value="ariza">{t('bakim.tur.ariza')}</option>
+              <option value="kalibrasyon">{t('bakim.tur.kalibrasyon')}</option>
+              <option value="cip">{t('bakim.tur.cip')}</option>
+              <option value="temizlik">{t('bakim.tur.temizlik')}</option>
             </select>
           </Alan>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Ekipman">
+            <Alan etiket={t('bakim.form.ekipman')}>
               <select
                 className="girdi"
                 value={form.equipment_id}
@@ -249,23 +251,23 @@ export default function Bakim() {
                 ))}
               </select>
             </Alan>
-            <Alan etiket="Tank" ipucu="Ekipman veya tank seçilmelidir">
+            <Alan etiket={t('bakim.form.tank')} ipucu={t('bakim.form.tankipucu')}>
               <select
                 className="girdi"
                 value={form.tank_id}
                 onChange={(e) => setForm({ ...form, tank_id: e.target.value, equipment_id: '' })}
               >
                 <option value="">—</option>
-                {tankSecenek.data?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.ad}
+                {tankSecenek.data?.map((t2) => (
+                  <option key={t2.id} value={t2.id}>
+                    {t2.ad}
                   </option>
                 ))}
               </select>
             </Alan>
           </div>
 
-          <Alan etiket="Başlık" gerekli>
+          <Alan etiket={t('bakim.form.baslik')} gerekli>
             <input
               className="girdi"
               value={form.title}
@@ -275,7 +277,7 @@ export default function Bakim() {
             />
           </Alan>
 
-          <Alan etiket="Açıklama">
+          <Alan etiket={t('bakim.form.aciklama')}>
             <textarea
               className="girdi"
               rows={2}
@@ -286,17 +288,17 @@ export default function Bakim() {
 
           {(form.kind === 'cip' || form.kind === 'temizlik') && (
             <div className="space-y-3 rounded-lg border p-3" style={{ borderColor: 'var(--kenar)' }}>
-              <p className="text-xs font-medium">CIP ayrıntıları</p>
+              <p className="text-xs font-medium">{t('bakim.form.cipbaslik')}</p>
               <div className="grid gap-3 sm:grid-cols-3">
-                <Alan etiket="Kimyasal">
+                <Alan etiket={t('bakim.form.kimyasal')}>
                   <input
                     className="girdi"
                     value={form.cip_chemical}
                     onChange={(e) => setForm({ ...form, cip_chemical: e.target.value })}
-                    placeholder="Kostik %2"
+                    placeholder={t('bakim.form.kimyasalornek')}
                   />
                 </Alan>
-                <Alan etiket="Sıcaklık (°C)">
+                <Alan etiket={t('bakim.form.sicaklik')}>
                   <input
                     className="girdi"
                     type="number"
@@ -305,7 +307,7 @@ export default function Bakim() {
                     onChange={(e) => setForm({ ...form, cip_temperature_c: e.target.value })}
                   />
                 </Alan>
-                <Alan etiket="Süre (dk)">
+                <Alan etiket={t('bakim.form.sure')}>
                   <input
                     className="girdi"
                     type="number"
@@ -320,13 +322,13 @@ export default function Bakim() {
                   checked={form.cip_verified}
                   onChange={(e) => setForm({ ...form, cip_verified: e.target.checked })}
                 />
-                Temizlik doğrulandı (steril kabul edilecek)
+                {t('bakim.form.dogrulandi')}
               </label>
             </div>
           )}
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <Alan etiket="Duruş süresi (dk)">
+            <Alan etiket={t('bakim.form.durus')}>
               <input
                 className="girdi"
                 type="number"
@@ -335,7 +337,7 @@ export default function Bakim() {
                 onChange={(e) => setForm({ ...form, downtime_minutes: e.target.value })}
               />
             </Alan>
-            <Alan etiket="Maliyet (TRY)">
+            <Alan etiket={t('bakim.form.maliyet')}>
               <input
                 className="girdi"
                 type="number"
@@ -353,15 +355,15 @@ export default function Bakim() {
               checked={form.finished}
               onChange={(e) => setForm({ ...form, finished: e.target.checked })}
             />
-            İşlem tamamlandı (bitmemiş arıza kaydı ekipmanı "arızalı" yapar)
+            {t('bakim.form.tamamlandi')}
           </label>
 
           <div className="flex justify-end gap-2">
             <button type="button" className="dugme dugme-ikincil" onClick={() => setKipAcik(false)}>
-              İptal
+              {t('genel.iptal')}
             </button>
             <button type="submit" className="dugme dugme-birincil">
-              <Wrench className="h-4 w-4" /> Kaydet
+              <Wrench className="h-4 w-4" /> {t('genel.kaydet')}
             </button>
           </div>
         </form>
