@@ -59,10 +59,16 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     else:
         log.info("sema_hazir", islem=sonuc)
 
+    from app.db.ilk_kurulum import ilk_yoneticiyi_olustur
     from app.services.ai.registry import ensure_default_configs
 
     async with SessionLocal() as session:
         await ensure_default_configs(session)
+        # Yeni kurulumda hic kullanici yoktur; hesap olusturulmazsa kimse
+        # giris yapamaz. Parola gunluge YAZILMAZ, yalnizca dosyaya.
+        dosya = await ilk_yoneticiyi_olustur(session)
+        if dosya is not None:
+            log.warning("ilk_yonetici_olusturuldu", parola_dosyasi=str(dosya))
 
     if settings.is_production:
         problems = []

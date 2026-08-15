@@ -22,6 +22,9 @@ credentials.json
 # Veritabanindaki API anahtarlarinin sifrelemesi buna baglidir; asla paylasilmaz.
 gizli-anahtarlar.json
 data/gizli-anahtarlar.json
+# Ilk kurulumda uretilen yonetici parolasi (bir kez gosterilir, sonra silinir).
+ILK-GIRIS.txt
+data/ILK-GIRIS.txt
 
 # ---------------------------------------------------------------- Veritabanı
 *.db
