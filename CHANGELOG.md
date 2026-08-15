@@ -16,6 +16,23 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - `tests/test_ratelimit.py` — hız sınırı kapsamlandırması (15 test)
 - `tests/test_sandbox_kacis.py` — kapatılan sandbox kaçış yolları (23 test)
 
+- **MSI kurulum paketi (WiX Toolset 5.0.2)** — `scripts\msi-paketle.ps1` ile
+  `dist\Saraphane-<sürüm>-x64.msi` üretilir (~37 MB). perMachine kurulum, Başlat
+  menüsü ve masaüstü kısayolu, otomatik sürüm yükseltme, sessiz kurulum desteği.
+  WiX v6+ ticari kullanıcılara aylık ücret yükümlülüğü getirdiği için **v5
+  bilinçli olarak seçilmiştir** (bkz. `THIRD_PARTY_LICENSES.md`).
+- **Kod imzalama hattı** — `scripts\imzala.ps1`: SHA-256 + RFC 3161 zaman
+  damgası, dört yedekli zaman damgası sunucusu, sertifika deposu veya PFX
+  desteği. Sertifika ve parola asla depoda tutulmaz. Zaten imzalı dosyalar
+  atlanır: paketteki 203 ikiliden 169'u Microsoft/Python Software Foundation
+  imzalıdır ve yeniden imzalamak üretici imzasını silerdi.
+- **Uygulama simgesi** — `desktop\simge_uret.py` arayüzdeki üzüm salkımı
+  logosundan 7 boyutlu `.ico` üretir; exe, kısayollar ve MSI'da kullanılır.
+- **Sürüm kaynağı (VERSIONINFO)** — exe artık Windows dosya özelliklerinde ve
+  UAC/SmartScreen kutularında ürün adı, sürüm ve yayıncı gösterir.
+- **Veritabanı şeması Alembic ile yönetiliyor** — `app/db/sema.py`. Boş
+  veritabanı kurulur, `create_all` ile oluşturulmuş eski veritabanı devralınır,
+  mevcut kurulum yükseltilir.
 - **Masaüstü uygulaması (PyWebView + PyInstaller)** — `scripts\masaustu-paketle.ps1`
   ile kurulum gerektirmeyen `dist\Saraphane\Saraphane.exe` üretilir (~75 MB).
   Boş port seçer, sunucuyu kendi içinde başlatır, kendi penceresinde açılır.
@@ -24,6 +41,27 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
   engellenir). Yoksa API salt JSON olarak çalışır.
 
 ### Düzeltildi
+- **Kurulu sürümde kaydedilen API anahtarları kalıcı olarak kayboluyordu.**
+  `.env` `C:\Program Files` altında kaldığı ve yazılamadığı için
+  `SECRETS_ENCRYPTION_KEY` her açılışta yeniden üretiliyordu; şifreli anahtarlar
+  çözülemez hale gelip **hata mesajı bile olmadan** boş dönüyordu. Aynı sebeple
+  her açılışta tüm oturumlar düşüyordu. Üretilen anahtarlar artık veri kökünde
+  kalıcı olarak saklanıyor (`data\gizli-anahtarlar.json`, `.gitignore` kapsamında)
+- **Program Files'a kurulan uygulama hiç açılmıyordu.** Veri kökü kaynak
+  kökünden ayrıldı: kurulum dizini yazılamıyorsa `%LOCALAPPDATA%\Saraphane`
+  kullanılır. Yazılabilirlik `os.access` ile değil, gerçek dosya oluşturma
+  denemesiyle ölçülür (`os.access` Windows'ta ACL'leri değerlendirmez ve
+  `C:\Program Files` için yanlışlıkla `True` döner)
+- **Sürüm yükseltmesi uygulamayı bozuyordu.** `create_all` mevcut tabloya sütun
+  eklemediği için 0.1.0 → 0.2.0 geçişinde uygulama açılıp ilk ekranda
+  `no such column` veriyordu. Şema artık Alembic ile güncelleniyor
+- **Açılış hataları sessizce yutuluyordu.** `console=False` olduğu için kullanıcı
+  60 saniye bekleyip hiçbir şey görmüyordu; artık Türkçe hata kutusu gösterilir
+- **Geliştirici veritabanı pakete sızıyordu.** `dist\Saraphane\data\winery.db`
+  (+ 3,5 MB WAL) ve `logs\app.log` paketleme sonrası çalıştırmadan kalıyordu;
+  MSI'a girseydi her Onarım işlemi müşterinin canlı verisini ezerdi
+- **Belgeler ve `alembic.ini` pakete girmiyordu** — RAG indeksleme sessizce boş
+  dönüyor, şema yükseltmesi çalıştırılamıyordu
 - **PowerShell betikleri Windows'ta çalışmıyordu**: `kurulum.ps1`, `testler.ps1`,
   `yedekle.ps1` ve `masaustu-paketle.ps1` UTF-8 BOM taşımadığı için Windows
   PowerShell 5.1 bunları ANSI olarak okuyor, Türkçe karakterler bozuluyor ve
@@ -47,7 +85,8 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
   yer tutucuyla değiştirilir — depoya hiçbir anahtar türevi girmez
 
 ### Sonraki aşama için planlananlar
-- Windows kurulum paketi (MSI / Inno Setup) ve kod imzalama
+- Kod imzalama sertifikası edinimi (OV/EV) — hat hazır, sertifika bekliyor
+- Taşınabilir sürümden kurulu sürüme veri taşıma sihirbazı
 - E2E testlerinin Firefox/WebKit üzerinde de koşturulması
 - PostgreSQL üzerinde tam test koşusu
 - Sensör/IoT entegrasyonu için WebSocket akışı

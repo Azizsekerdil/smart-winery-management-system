@@ -19,6 +19,7 @@ tüm bağımlılıklar bilinçli olarak **izin verici (permissive)** lisanslarda
 | Wine Cellar ve benzeri şaraphane projeleri | AGPL-3.0 | — | **Hiçbir kaynak kodu kopyalanmadı veya türev temel alınmadı.** Yalnızca sektörün genel iş akışları (üzüm kabulü → fermantasyon → şişeleme) referans alındı; bunlar korunabilir ifade değil, alan bilgisidir |
 | `slowapi` / `limits` | MIT | Kendi `SlidingWindowLimiter` sınıfımız | Bağımlılık ve lisans yüzeyini küçültmek; ihtiyaç bu ölçekte 60 satırla karşılanıyor |
 | `i18next` / `react-i18next` | MIT | Kendi `lib/i18n.ts` katmanımız | Aynı gerekçe: iki dil için harici kütüphane gereksiz |
+| **WiX Toolset v6+** | MS-RL + **OSMF EULA** | **WiX v5.0.2** (MS-RL) | v6 ve sonrası, yıllık brüt geliri 10.000 USD üzerindeki ticari kullanıcılara **aylık ücret yükümlülüğü** getiren bir sözleşmenin kabulünü zorunlu tutar; kabul edilmeden hiçbir komut çalışmaz. v5 aynı işi ücretsiz görür |
 
 ---
 
@@ -88,6 +89,40 @@ değildir. (certifi doğrudan bağımlılık değildir; `httpx` üzerinden gelir
 | `coverage` | 7.15.4 | Apache-2.0 | Kapsam ölçümü |
 | `ruff` | 0.16.3 | MIT | Kod kalitesi + güvenlik taraması |
 | `mypy` | 2.3.0 | MIT | Statik tip denetimi |
+| `pyinstaller` | 6.x | GPL-2.0 **çalışma zamanı istisnalı** | Masaüstü paketleme |
+| `pywebview` | 6.2.1 | BSD-3-Clause | Masaüstü penceresi |
+| `pillow` | 12.3.0 | MIT-CMU | Uygulama simgesinin üretimi |
+| `@playwright/test` | 1.x | Apache-2.0 | Uçtan uca testler |
+
+> **PyInstaller notu:** PyInstaller GPL-2.0 lisanslıdır **ancak** özel bir
+> çalışma zamanı istisnası içerir: üretilen paketler (bootloader dahil) için
+> GPL yükümlülüğü doğmaz. Kapalı kaynak ticari dağıtım açıkça serbesttir.
+> Bu istisna PyInstaller'ın `COPYING.txt` dosyasında yer alır.
+
+### Paketleme araçları (yalnızca derleme zamanı)
+
+| Araç | Sürüm | Lisans | Ücret | Amaç |
+|---|---|---|---|---|
+| **WiX Toolset** | **5.0.2** | **MS-RL** | **Yok** | MSI kurulum paketi |
+| Windows SDK `signtool` | 10.0.26100 | Microsoft SDK şartları | Yok | Kod imzalama |
+
+> **WiX sürüm seçimi bilinçlidir — v6 ve üzeri kullanılmamalıdır.**
+>
+> WiX Toolset **v6 ve sonrası**, "Open Source Maintenance Fee" (OSMF) EULA'sının
+> kabulünü zorunlu tutar. Bu sözleşme, yazılımı gelir getirici faaliyette
+> kullanan ve **yıllık brüt geliri 10.000 USD ve üzerinde** olan kullanıcılara
+> **aylık ücret yükümlülüğü** getirir. Kabul edilmeden `wix` komutlarının hiçbiri
+> çalışmaz (`error WIX7015`).
+>
+> **v5.0.2** ise MS-RL (Microsoft Reciprocal License) altındadır, OSMF kapısı
+> yoktur ve ticari kullanım için ücretsizdir. MS-RL'in karşılıklılık şartı
+> yalnızca **WiX'in kendi kaynak kodunda yapılan değişiklikler** için geçerlidir;
+> WiX ile üretilen MSI dosyasına veya paketlenen uygulamaya hiçbir lisans
+> yükümlülüğü bindirmez.
+>
+> Bu nedenle `scripts\msi-paketle.ps1` sürümü açıkça `5.0.2` olarak belgeler ve
+> WiX bulunamadığında kurulum komutunu bu sürümle önerir. Sürüm yükseltilecekse
+> önce OSMF yükümlülüğü değerlendirilmelidir.
 
 ---
 

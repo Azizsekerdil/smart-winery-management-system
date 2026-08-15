@@ -175,6 +175,81 @@ cd frontend; npm run build; cd ..
 .\.venv\Scripts\python.exe desktop\masaustu.py
 ```
 
+---
+
+## MSI kurulum paketi
+
+Kurumsal dağıtım için Windows Installer paketi (grup ilkesi ile dağıtılabilir,
+sessiz kurulumu destekler).
+
+### Gereksinim
+
+```powershell
+dotnet tool install --global wix --version 5.0.2
+```
+
+> **Sürüm 5 bilinçli seçilmiştir.** WiX v6 ve sonrası, yıllık brüt geliri
+> 10.000 USD üzerindeki ticari kullanıcılara **aylık ücret** yükümlülüğü getiren
+> OSMF sözleşmesinin kabulünü zorunlu tutar. v5, MS-RL lisanslıdır ve ticari
+> kullanımda ücretsizdir. Ayrıntı: [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md)
+
+### Üretim
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\msi-paketle.ps1
+```
+
+Sırasıyla: masaüstü paketini üretir → içeriği imzalar → MSI derler → MSI'ı
+imzalar. Çıktı: **`dist\Saraphane-0.1.0-x64.msi`** (~37 MB).
+
+| Anahtar | Etki |
+|---|---|
+| `-PaketiAtla` | `dist\Saraphane` hazırsa yalnızca MSI üretir |
+| `-ArayuzuAtla` | Arayüzü yeniden derlemez |
+| `-ImzaZorunlu` | Sertifika yoksa hata verir (yayın derlemesi) |
+
+### Kurulum
+
+```powershell
+msiexec /i "dist\Saraphane-0.1.0-x64.msi"
+```
+
+Sessiz kurulum (kurumsal dağıtım):
+
+```powershell
+msiexec /i "dist\Saraphane-0.1.0-x64.msi" /qn
+```
+
+- Kurulum yeri: `C:\Program Files\Saraphane` (yönetici gerekir)
+- Başlat menüsü ve masaüstü kısayolu oluşturulur
+- **Kullanıcı verisi `%LOCALAPPDATA%\Saraphane` altındadır** — kaldırma ve
+  onarım işlemleri bu veriye dokunmaz
+- Yeni sürüm kurulduğunda eski sürüm otomatik yükseltilir; veritabanı şeması
+  Alembic ile güncellenir ve veri korunur
+
+### Kod imzalama
+
+Sertifika tanımlı değilse paket imzasız üretilir ve kullanıcı ilk çalıştırmada
+SmartScreen uyarısı görür. Sertifika tanımlama ve gerekçeler:
+[`SECURITY.md` § 11](SECURITY.md)
+
+```powershell
+$env:SARAPHANE_IMZA_PARMAK_IZI = "<sertifika parmak izi>"
+powershell -ExecutionPolicy Bypass -File scripts\msi-paketle.ps1 -ImzaZorunlu
+```
+
+### Veri klasörünü değiştirme
+
+Ortak bir konum (örneğin birden çok kullanıcının aynı veriyi görmesi için):
+
+```powershell
+setx SARAPHANE_VERI_DIZINI "D:\SaraphaneVeri"
+```
+
+> Varsayılan `%LOCALAPPDATA%` **kullanıcı başınadır**: aynı bilgisayarda iki
+> kişi çalışırsa iki ayrı veritabanı oluşur. Ortak kullanım için bu değişkeni
+> ayarlayın.
+
 ### Demo kullanıcılar
 
 Demo verisi yüklendiyse aşağıdaki hesaplarla giriş yapabilirsiniz.

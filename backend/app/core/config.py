@@ -6,6 +6,9 @@ Kaynak kodda hicbir zaman gercek anahtar bulunmaz.
 
 from __future__ import annotations
 
+import contextlib
+import json
+import os
 import secrets
 import sys
 from functools import lru_cache
@@ -15,22 +18,109 @@ from typing import Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-if getattr(sys, "frozen", False):
+DONMUS = bool(getattr(sys, "frozen", False))
+
+if DONMUS:
     # PyInstaller paketi: kaynaklar her calistirmada GECICI bir dizine acilir.
-    # Veritabani, gunluk ve yuklemeler oraya yazilirsa uygulama kapaninca
-    # kaybolur; bu yuzden calistirilabilir dosyanin yanindaki dizin kok kabul
-    # edilir ve veriler kalici olur.
+    # Kalici olan tek konum calistirilabilir dosyanin bulundugu dizindir.
     PROJECT_ROOT = Path(sys.executable).resolve().parent
 else:
     # D:\Wine\backend\app\core\config.py -> D:\Wine
     PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 BACKEND_ROOT = PROJECT_ROOT / "backend"
-DATA_DIR = PROJECT_ROOT / "data"
-LOGS_DIR = PROJECT_ROOT / "logs"
+DOCS_DIR = PROJECT_ROOT / "docs"
+
+
+def _yazilabilir_mi(dizin: Path) -> bool:
+    """Dizine GERCEKTEN yazilabildigini dener.
+
+    Windows'ta izin bayraklarina bakmak yeterli degildir: ACL'ler, UAC sanal
+    dizin yonlendirmesi ve salt okunur baglamalar ancak yazma denendiginde
+    ortaya cikar. Bu yuzden gecici bir dosya olusturulup hemen silinir.
+    """
+    if not dizin.is_dir():
+        return False
+    deneme = dizin / f".yazma_denemesi_{os.getpid()}"
+    try:
+        deneme.touch()
+        deneme.unlink()
+    except OSError:
+        return False
+    return True
+
+
+def _veri_koku(donmus: bool, kaynak_koku: Path) -> Path:
+    """Veritabani, gunluk ve yuklemelerin yazilacagi kok dizin.
+
+    Kaynak dosyalarindan (kod, derlenmis arayuz) AYRI tutulur; cunku MSI ile
+    ``C:\\Program Files`` altina kurulan bir uygulama kendi dizinine yazamaz.
+
+    Sirasiyla:
+      1. ``SARAPHANE_VERI_DIZINI`` ortam degiskeni — her seyi ezer
+      2. Gelistirme — proje kokii (``D:\\Wine``)
+      3. Tasinabilir paket — exe'nin yanindaki dizin yazilabiliyorsa orasi
+         (zip acilmis kullanim; veri uygulamayla birlikte tasinir)
+      4. Kurulu paket — ``%LOCALAPPDATA%\\Saraphane`` (Program Files yazilamaz)
+
+    Saf fonksiyondur: kararini yalnizca parametrelerden ve ortamdan alir,
+    boylece dort senaryonun tamami test edilebilir.
+    """
+    ozel = os.environ.get("SARAPHANE_VERI_DIZINI", "").strip()
+    if ozel:
+        return Path(ozel).expanduser().resolve()
+
+    if not donmus:
+        return kaynak_koku
+
+    if _yazilabilir_mi(kaynak_koku):
+        return kaynak_koku
+
+    yerel = os.environ.get("LOCALAPPDATA") or os.environ.get("APPDATA")
+    taban = Path(yerel) if yerel else Path.home()
+    return (taban / "Saraphane").resolve()
+
+
+VERI_KOKU = _veri_koku(DONMUS, PROJECT_ROOT)
+DATA_DIR = VERI_KOKU / "data"
+LOGS_DIR = VERI_KOKU / "logs"
 UPLOADS_DIR = DATA_DIR / "uploads"
 BACKUPS_DIR = DATA_DIR / "backups"
-DOCS_DIR = PROJECT_ROOT / "docs"
+
+# Otomatik uretilen gizli anahtarlarin saklandigi dosya. ASLA depoya girmez ve
+# yalnizca `.env`/ortam degiskeni verilmediginde kullanilir.
+GIZLI_DOSYASI = DATA_DIR / "gizli-anahtarlar.json"
+
+
+def _kalici_gizli_anahtar(ad: str) -> str:
+    """Verilmeyen gizli anahtari uretir; ayni degeri sonraki acilislarda doner.
+
+    Dosya okunamaz veya yazilamazsa surec-basina rastgele degere duselir:
+    uygulama calismaya devam eder, ancak yeniden baslatmada oturumlar duser.
+    """
+    try:
+        if GIZLI_DOSYASI.is_file():
+            mevcut = json.loads(GIZLI_DOSYASI.read_text(encoding="utf-8"))
+            deger = mevcut.get(ad)
+            if isinstance(deger, str) and deger:
+                return deger
+        else:
+            mevcut = {}
+    except (OSError, ValueError):
+        return secrets.token_urlsafe(48)
+
+    yeni = secrets.token_urlsafe(48)
+    mevcut[ad] = yeni
+    try:
+        GIZLI_DOSYASI.parent.mkdir(parents=True, exist_ok=True)
+        GIZLI_DOSYASI.write_text(json.dumps(mevcut, indent=2), encoding="utf-8")
+        # Dosyayi yalnizca sahibinin okuyabilmesi icin daralt (POSIX'te etkili;
+        # Windows'ta kullanici profili zaten ACL ile korunur).
+        with contextlib.suppress(OSError, NotImplementedError):
+            GIZLI_DOSYASI.chmod(0o600)
+    except OSError:
+        pass
+    return yeni
 
 
 class Settings(BaseSettings):
@@ -119,7 +209,12 @@ class Settings(BaseSettings):
     OPENAI_COMPAT_MODEL: str = ""
 
     # ------------------------------------------------------- AI terminal/ajan
-    AGENT_ENABLED: bool = True
+    # Paketlenmis (masaustu/MSI) surumde VARSAYILAN OLARAK KAPALI. AI terminali
+    # bir GELISTIRICI aracidir: kaynak kodu duzenler, testleri calistirir ve Git
+    # kontrol noktasi olusturur. Son kullanici kurulumunda ne kaynak kod ne de
+    # Git deposu bulunur; acik birakmak hicbir fayda saglamadan komut calistirma
+    # yuzeyi eklerdi. Gerekirse AGENT_ENABLED=true ile bilincli olarak acilir.
+    AGENT_ENABLED: bool = not DONMUS
     # Ajanin yazabilecegi TEK kok dizin. Disina cikis kod duzeyinde engellenir.
     AGENT_WORKSPACE: str = str(PROJECT_ROOT)
     AGENT_COMMAND_TIMEOUT_SECONDS: int = 180
@@ -141,8 +236,22 @@ class Settings(BaseSettings):
     # ------------------------------------------------------------ dogrulama
     @field_validator("SECRET_KEY", "SECRETS_ENCRYPTION_KEY", mode="after")
     @classmethod
-    def _fill_dev_secret(cls, v: str) -> str:
-        return v or secrets.token_urlsafe(48)
+    def _fill_dev_secret(cls, v: str, info) -> str:
+        """Verilmeyen gizli anahtari uretir ve KALICI hale getirir.
+
+        Onceden her surecte yeniden uretiliyordu. Kurulu (MSI) surumde `.env`
+        Program Files altinda kaldigi ve yazilamadigi icin bu, her acilista
+        farkli bir sifreleme anahtari demekti: kullanicinin kaydettigi API
+        anahtarlari cozulemez hale gelir ve `decrypt_secret` bunu sessizce bos
+        dize olarak dondururdu -- yani veri, hata mesaji bile olmadan kaybolurdu.
+        Ayni sebeple her acilista tum oturumlar duserdi.
+
+        Bu yuzden uretilen anahtar veri kokunde saklanir. `.env` veya ortam
+        degiskeni verilmisse dosyaya hic bakilmaz.
+        """
+        if v:
+            return v
+        return _kalici_gizli_anahtar(str(info.field_name))
 
     @property
     def database_url(self) -> str:

@@ -157,7 +157,78 @@ cd frontend; npm audit
 `ruff` yapılandırmasında **bandit (S)** kural ailesi etkindir; `S603` (alt süreç) ve
 `S105` (sabit parola) istisnaları yalnızca gerekçeli olarak ve dosya bazında verilmiştir.
 
-## 11. Test edilen güvenlik davranışları
+## 11. Kod imzalama ve dağıtım
+
+### Neden gerekli
+
+İmzasız bir kurulum paketi indirildiğinde Windows SmartScreen "Bilinmeyen yayıncı"
+uyarısı gösterir ve kullanıcıyı fazladan bir onay adımına zorlar. İmza ayrıca
+paketin **üretimden sonra değiştirilmediğini** kanıtlar.
+
+### Sertifika nasıl edinilir
+
+Herkese açık olarak güvenilen bir kod imzalama sertifikası bir sertifika
+otoritesinden **satın alınır** (DigiCert, Sectigo, GlobalSign vb.). İki tür vardır:
+
+| Tür | SmartScreen davranışı | Anahtar saklama |
+|---|---|---|
+| **OV** (Organization Validation) | İtibar birikene kadar uyarı sürebilir | Yazılım veya donanım |
+| **EV** (Extended Validation) | İlk günden itibaren itibar sağlar | **Donanım token zorunlu** |
+
+Kendinden imzalı (self-signed) sertifika **dağıtım için kullanılamaz**: zinciri
+hiçbir müşteri makinesinde güvenilir değildir. Yalnızca hattı sınamak için
+uygundur.
+
+### Sertifika nasıl tanımlanır
+
+Sertifika ve parola **asla depoda tutulmaz**. İki yöntemden biri:
+
+```powershell
+# 1) Windows sertifika deposu — ÖNERİLEN, hiçbir yerde parola yoktur
+$env:SARAPHANE_IMZA_PARMAK_IZI = "<sertifika parmak izi>"
+
+# 2) PFX dosyası — parola yalnızca ortam değişkeninde
+$env:SARAPHANE_IMZA_PFX    = "D:\gizli\saraphane.pfx"
+$env:SARAPHANE_IMZA_PAROLA = "<parola>"
+```
+
+Sertifika tanımlı değilse paket **imzasız** üretilir ve betik açık uyarı verir;
+derleme başarısız olmaz. Yayın derlemesinde `-ImzaZorunlu` ile bu davranış
+hataya çevrilir.
+
+### Uygulanan ilkeler
+
+| İlke | Uygulama | Gerekçe |
+|---|---|---|
+| SHA-256 özet | `/fd sha256` | `signtool` 4.00'de zorunlu; SHA-1 artık kabul edilmez |
+| RFC 3161 zaman damgası | `/tr <sunucu> /td sha256` | **Damgasız imza, sertifika süresi dolduğunda sahadaki tüm kurulumlarda aynı anda bozulur.** Damgalı imza, sertifika süresi dolsa bile geçerli kalır |
+| Yedekli zaman damgası sunucusu | 4 sunucu sırayla denenir | Tek sunucuya bağımlılık derlemeyi kırılgan yapar |
+| Üretici imzasına dokunulmaz | Zaten imzalı dosyalar atlanır | Paketteki 203 ikiliden 169'u Microsoft veya Python Software Foundation imzalıdır; yeniden imzalamak bu imzaları **siler** |
+| İçerik önce, MSI sonra | `msi-paketle.ps1` sırası sabittir | MSI önce imzalanırsa içerik değişikliği imzayı geçersiz kılar |
+| Parola sızdırılmaz | Hata metninde maskelenir | Komut satırı ve hata çıktısı günlüğe düşebilir |
+
+Doğrulama: `signtool verify /pa /v <dosya>` — `/pa` olmadan Windows sürücü
+ilkesi uygulanır ve normal kod imzalama sertifikaları başarısız görünür.
+
+### Kurulum paketi ve kullanıcı verisi
+
+MSI `C:\Program Files\Saraphane` altına kurar (perMachine, yönetici gerektirir).
+Kullanıcı verisi **pakete dahil değildir** ve kurulum dizinine yazılmaz:
+`%LOCALAPPDATA%\Saraphane` altında tutulur. Bunun iki güvenlik sonucu vardır:
+
+- **Onarım/kaldırma kullanıcı verisini silemez** — veri MSI bileşeni değildir.
+  Veritabanı bir MSI bileşeni olsaydı, Denetim Masası'ndaki "Onar" işlemi
+  müşterinin canlı veritabanını paketteki boş kopyayla ezerdi.
+- **Geliştirici veritabanı müşteriye gitmez** — paketleme betiği `data\` ve
+  `logs\` artıklarını MSI'a girmeden önce temizler. `tests/test_msi_paketi.py`
+  bu kuralı kalıcı olarak korur.
+
+Paketlenmiş sürümde **AI Terminali varsayılan olarak kapalıdır**
+(`AGENT_ENABLED = not DONMUS`): bir geliştirici aracıdır, son kullanıcı
+kurulumunda kaynak kod ve Git deposu bulunmadığı için hiçbir fayda sağlamadan
+komut çalıştırma yüzeyi eklerdi.
+
+## 12. Test edilen güvenlik davranışları
 
 `tests/` altında **doğrulanan** kontroller:
 

@@ -18,6 +18,10 @@ secrets.json
 credentials.json
 .secrets/
 *.token
+# Uygulamanin `.env` verilmediginde kendi urettigi kalici gizli anahtarlar.
+# Veritabanindaki API anahtarlarinin sifrelemesi buna baglidir; asla paylasilmaz.
+gizli-anahtarlar.json
+data/gizli-anahtarlar.json
 
 # ---------------------------------------------------------------- Veritabanı
 *.db

@@ -12,11 +12,13 @@
 |---|---|---|
 | **Ruff** (kod kalitesi + bandit güvenlik) | `backend/`, `tests/`, `scripts/` | ✅ **All checks passed** |
 | **mypy** (statik tip denetimi) | 75 kaynak dosya | ✅ **Success: no issues found** |
-| **pytest** (backend) | 301 test | ✅ **301 geçti / 0 başarısız** |
-| **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,1 dk) |
+| **pytest** (backend) | 358 test | ✅ **358 geçti / 0 başarısız** |
+| **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,0 dk) |
 | **TypeScript** (frontend + E2E) | `tsc -b`, `strict` kip | ✅ **Hata yok** |
 | **Vite production build** | Frontend paketleme | ✅ **Başarılı** |
-| **PyInstaller masaüstü paketi** | `Saraphane.exe` (75 MB) | ✅ **Üretildi ve çalıştırıldı** |
+| **PyInstaller masaüstü paketi** | `Saraphane.exe` (76 MB) | ✅ **Üretildi ve çalıştırıldı** |
+| **MSI kurulum paketi** | `Saraphane-0.1.0-x64.msi` (36,6 MB) | ✅ **Üretildi ve içeriği doğrulandı** |
+| **Kod imzalama hattı** | signtool + RFC 3161 | ✅ **Geçici sertifikayla uçtan uca sınandı** |
 | **Alembic migration** | 48 tablo | ✅ **Üretildi ve uygulandı** (`0001_ilk_sema`) |
 
 Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
@@ -57,11 +59,15 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 | `test_auth.py` | 16 | Kimlik doğrulama ve oturum |
 | `test_ratelimit.py` | 15 | Hız sınırı kapsamlandırması |
 | `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
+| `test_msi_paketi.py` | 20 | MSI/imzalama yapılandırması |
 | `test_betikler.py` | 19 | PowerShell betik kodlaması (BOM / mojibake) |
+| `test_veri_koku.py` | 15 | Veri kökünün kaynak kökünden ayrılması |
 | `test_spa_sunumu.py` | 12 | Arayüzün API ile aynı kökenden sunulması |
+| `test_gizli_kaliciligi.py` | 8 | Şifreleme anahtarının kalıcılığı |
+| `test_sema_yukseltme.py` | 8 | Sürüm yükseltmesinde şema ve veri |
 | `test_ai_reasoning.py` | 5 | Akıl yürütme modeli token bütçesi |
 | `test_route_ordering.py` | 2 | Rota gölgelenmesi (150 uç tarama) |
-| **Toplam** | **301** | |
+| **Toplam** | **358** | |
 
 ### Uçtan uca (Playwright · Chromium 1440×900 · tr-TR)
 
@@ -271,6 +277,37 @@ Ek olarak `npx`, yerelde kurulu olmayan bir paketi indirip çalıştırabildiği
 Masaüstü paketi çalıştırılarak doğrulandı: rastgele boş port seçimi, sunucunun
 kendi içinde başlaması, arayüzün `text/html` olarak sunulması, `data\` ve `logs\`
 klasörlerinin çalıştırılabilir dosyanın yanında oluşması.
+
+### MSI ve kod imzalama sırasında bulunan hatalar
+
+Dört paralel analiz ajanı planı bağımsız olarak inceledi ve **beşi kritik olmak
+üzere altı hata** buldu. Hepsi düzeltildi ve gerileme testi yazıldı.
+
+| # | Hata | Etki | Gerileme testi |
+|---|---|---|---|
+| 19 | **Kurulu sürümde API anahtarları kalıcı olarak kayboluyordu** — `.env` Program Files altında yazılamadığı için `SECRETS_ENCRYPTION_KEY` her açılışta yeniden üretiliyordu. `decrypt_secret` çözemediğinde **hata vermeden boş dize** döndüğü için kullanıcı "anahtar yok" sanıyordu. Aynı sebeple her açılışta tüm oturumlar düşüyordu | Sessiz veri kaybı | `test_gizli_kaliciligi.py` (8) |
+| 20 | **Program Files'a kurulan uygulama hiç açılmıyordu** — `get_settings()` modül içe aktarımında `mkdir` çağırıyor, `PermissionError` atıyordu. `console=False` olduğu için kullanıcı 60 saniye bekleyip **hiçbir şey** görmüyordu | Uygulama açılmıyor | `test_veri_koku.py` (15) |
+| 21 | **Sürüm yükseltmesi uygulamayı bozuyordu** — `create_all` mevcut tabloya sütun eklemez; 0.1.0 → 0.2.0 geçişinde uygulama açılıp ilk ekranda `no such column` veriyordu. Alembic paketleniyor ama `alembic.ini` pakete girmiyor ve hiç çalıştırılmıyordu | Yükseltme sonrası kullanılamaz | `test_sema_yukseltme.py` (8) |
+| 22 | **Geliştirici veritabanı pakete sızıyordu** — `dist\Saraphane\data\winery.db` (+ 3,5 MB WAL) ve `logs\app.log`. MSI bileşeni olsaydı Denetim Masası'ndaki "Onar" müşterinin canlı verisini ezerdi | Veri sızıntısı + veri kaybı | `test_msi_paketi.py` (20) |
+| 23 | **`os.access(yol, os.W_OK)` Windows'ta yanıltıcı** — `C:\Program Files` için `True` dönüyor ama yazma `PermissionError` veriyor (ölçüldü). CPython yalnızca salt-okunur özniteliğe bakar, ACL'leri değerlendirmez | Yanlış dizin seçimi | `test_veri_koku.py` |
+| 24 | **Üretici imzalarını silme riski** — paketteki 203 ikiliden 141'i Microsoft, 26'sı Python Software Foundation imzalı. Toptan yeniden imzalamak bu imzaları siler | Güven zinciri zayıflaması | `test_msi_paketi.py` |
+
+**Lisans bulgusu:** WiX Toolset v7, OSMF EULA'sının kabulünü zorunlu tutuyor;
+bu sözleşme yıllık brüt geliri 10.000 USD üzerindeki ticari kullanıcılara aylık
+ücret yükümlülüğü getiriyor. Projenin "yalnızca ticari kullanıma uygun izinli
+lisans" kuralı gereği **v5.0.2 (MS-RL, ücretsiz)** seçildi.
+
+**İmzalama hattı doğrulaması:** Geçici, kendinden imzalı bir sertifikayla uçtan
+uca sınandı. Doğrulanan davranışlar: imzasız `Saraphane.exe` SHA-256 + RFC 3161
+zaman damgasıyla imzalandı, MSI içeriğinden **sonra** imzalandı,
+`python314.dll`'in Python Software Foundation imzası **korundu**. Test sertifikası
+yalnızca `CurrentUser\My` deposunda oluşturuldu, Güvenilir Kök deposuna
+dokunulmadı ve test sonunda silindi.
+
+> Zaman damgasının neden vazgeçilmez olduğunun canlı kanıtı paketin içinde:
+> `python314.dll`'in imzalayan sertifikası 10 ay, ara CA'sı 4 ay önce süresi
+> dolmuş olmasına rağmen imza hâlâ geçerli — çünkü sertifika geçerliyken zaman
+> damgası alınmış.
 
 **Altyapı sorunu:** Playwright izleme dosyalarını Vite'ın izlediği klasöre yazıyordu;
 her dosya bir HMR yeniden yüklemesi tetikliyor ve geliştirme sunucusunu çökertiyordu.

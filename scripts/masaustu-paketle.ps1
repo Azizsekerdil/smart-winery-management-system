@@ -102,6 +102,18 @@ if (-not (Test-Path $exe)) {
 }
 
 $klasor = Join-Path $KOK 'dist\Saraphane'
+
+# Paket denendiğinde uygulama kendi `data\` ve `logs\` klasörlerini exe'nin
+# yanında oluşturur. Bunlar ÇALIŞMA verisidir; bir sonraki paketlemede veya
+# MSI'a dahil edilirse kullanıcıya başkasının veritabanı gider. Temizlenir.
+foreach ($artik in @('data', 'logs')) {
+    $yol = Join-Path $klasor $artik
+    if (Test-Path $yol) {
+        Remove-Item $yol -Recurse -Force
+        Write-Host "  Çalışma verisi temizlendi: $artik\" -ForegroundColor DarkGray
+    }
+}
+
 $boyut = (Get-ChildItem $klasor -Recurse -File | Measure-Object -Property Length -Sum).Sum
 
 Write-Host ''

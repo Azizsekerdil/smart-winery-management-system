@@ -44,6 +44,13 @@ def bos_port_bul() -> int:
         return int(s.getsockname()[1])
 
 
+# Sunucu iş parçacığında oluşan hata buraya yazılır; ana iş parçacığı bunu
+# kullanıcıya gösterir. Aksi hâlde hata sessizce kaybolurdu: `console=False`
+# olduğu için stderr hiçbir yere gitmez ve kullanıcı yalnızca hiç açılmayan
+# bir pencere görür.
+_sunucu_hatasi: list[BaseException] = []
+
+
 def sunucuyu_baslat(port: int) -> threading.Thread:
     """Uvicorn'u arka planda başlatır (daemon: pencere kapanınca süreç biter)."""
     import uvicorn
@@ -59,9 +66,30 @@ def sunucuyu_baslat(port: int) -> threading.Thread:
     )
     sunucu = uvicorn.Server(yapilandirma)
 
-    iplik = threading.Thread(target=sunucu.run, name="uvicorn", daemon=True)
+    def calistir() -> None:
+        try:
+            sunucu.run()
+        except BaseException as exc:
+            _sunucu_hatasi.append(exc)
+
+    iplik = threading.Thread(target=calistir, name="uvicorn", daemon=True)
     iplik.start()
     return iplik
+
+
+def hata_goster(baslik: str, mesaj: str) -> None:
+    """Kullanıcıya Türkçe bir hata kutusu gösterir.
+
+    Pencereli uygulamada `print` hiçbir yere gitmez; kullanıcı ne olduğunu
+    anlayamaz. Mesaj kutusu açılamazsa en azından stderr'e yazılır.
+    """
+    try:
+        import ctypes
+
+        # MB_ICONERROR (0x10) | MB_SETFOREGROUND (0x10000)
+        ctypes.windll.user32.MessageBoxW(None, mesaj, baslik, 0x10 | 0x10000)
+    except Exception:
+        print(f"{baslik}: {mesaj}", file=sys.stderr)
 
 
 def sunucuyu_bekle(port: int, zaman_asimi: float = BASLATMA_ZAMAN_ASIMI) -> bool:
@@ -82,20 +110,33 @@ def main() -> int:
     try:
         import webview
     except ImportError:
-        print(
+        hata_goster(
+            BASLIK,
             "PyWebView kurulu değil. Kurmak için:\n"
             "    .venv\\Scripts\\python.exe -m pip install pywebview",
-            file=sys.stderr,
         )
         return 1
 
-    from app.core.config import settings
+    # Ayarların yüklenmesi veri klasörünü oluşturur; yazma izni yoksa BURADA
+    # patlar. Yakalanmazsa kullanıcı ham bir traceback penceresi görür.
+    try:
+        from app.core.config import VERI_KOKU, settings
+    except Exception as exc:
+        hata_goster(
+            f"{BASLIK} — başlatılamadı",
+            "Uygulama ayarları yüklenemedi; büyük olasılıkla veri klasörüne "
+            "yazma izni yok.\n\n"
+            f"{type(exc).__name__}: {exc}\n\n"
+            "Çözüm: SARAPHANE_VERI_DIZINI ortam değişkeniyle yazılabilir bir "
+            "klasör gösterin.",
+        )
+        return 1
 
     if not settings.frontend_available:
-        print(
-            "Arayüz derlenmemiş. Önce derleyin:\n"
+        hata_goster(
+            f"{BASLIK} — arayüz bulunamadı",
+            "Arayüz derlenmemiş. Önce derleyin:\n\n"
             "    cd frontend; npm install; npm run build",
-            file=sys.stderr,
         )
         return 1
 
@@ -104,10 +145,20 @@ def main() -> int:
     sunucuyu_baslat(port)
 
     if not sunucuyu_bekle(port):
-        print(
-            f"Sunucu {BASLATMA_ZAMAN_ASIMI:.0f} saniye içinde yanıt vermedi. "
-            "Ayrıntı için logs\\ klasörüne bakın.",
-            file=sys.stderr,
+        if _sunucu_hatasi:
+            ayrinti = f"{type(_sunucu_hatasi[0]).__name__}: {_sunucu_hatasi[0]}"
+        else:
+            ayrinti = f"Sunucu {BASLATMA_ZAMAN_ASIMI:.0f} saniye içinde yanıt vermedi."
+
+        hata_goster(
+            f"{BASLIK} — başlatılamadı",
+            "Uygulama başlatılamadı.\n\n"
+            f"{ayrinti}\n\n"
+            f"Veri klasörü: {VERI_KOKU}\n\n"
+            "Sık karşılaşılan neden: veri klasörüne yazma izni yok. "
+            "SARAPHANE_VERI_DIZINI ortam değişkeniyle yazılabilir bir klasör "
+            "gösterebilirsiniz.\n\n"
+            "Ayrıntılı günlük: logs\\app.log",
         )
         return 1
 

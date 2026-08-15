@@ -39,10 +39,25 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         db="sqlite" if settings.is_sqlite else "postgresql",
     )
 
-    # Gelistirmede tablolari otomatik olustur; uretimde Alembic kullanilir.
-    if settings.is_sqlite:
+    # Sema Alembic ile yonetilir: `create_all` mevcut tabloya sutun eklemedigi
+    # icin surum yukseltmelerinde (MSI) uygulama bozulurdu. Ayrintili gerekce:
+    # app/db/sema.py
+    from app.db.sema import semayi_hazirla
+
+    try:
+        sonuc = await semayi_hazirla()
+    except Exception as exc:
+        log.error("sema_guncellenemedi", detail=scrub(str(exc)))
+        sonuc = "hata"
+
+    if sonuc in ("alembic_yok", "hata"):
+        # Goc dosyalari yoksa veya goc basarisizsa en azindan eksik tablolari
+        # olustur; uygulama acilabilsin.
+        log.warning("sema_yedek_yontem", detail="create_all kullaniliyor", sonuc=sonuc)
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)
+    else:
+        log.info("sema_hazir", islem=sonuc)
 
     from app.services.ai.registry import ensure_default_configs
 
