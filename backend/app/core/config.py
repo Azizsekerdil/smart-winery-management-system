@@ -1,0 +1,180 @@
+"""Uygulama yapilandirmasi.
+
+Tum gizli degerler ortam degiskenlerinden (veya .env dosyasindan) okunur.
+Kaynak kodda hicbir zaman gercek anahtar bulunmaz.
+"""
+
+from __future__ import annotations
+
+import secrets
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# D:\Wine\backend\app\core\config.py -> D:\Wine
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+BACKEND_ROOT = PROJECT_ROOT / "backend"
+DATA_DIR = PROJECT_ROOT / "data"
+LOGS_DIR = PROJECT_ROOT / "logs"
+UPLOADS_DIR = DATA_DIR / "uploads"
+BACKUPS_DIR = DATA_DIR / "backups"
+DOCS_DIR = PROJECT_ROOT / "docs"
+
+
+class Settings(BaseSettings):
+    """Ortam degiskeni tabanli ayarlar."""
+
+    model_config = SettingsConfigDict(
+        env_file=(PROJECT_ROOT / ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # ------------------------------------------------------------------ genel
+    APP_NAME: str = "Akilli Saraphane Yonetim Sistemi"
+    APP_ENV: Literal["development", "staging", "production"] = "development"
+    DEBUG: bool = True
+    API_V1_PREFIX: str = "/api/v1"
+    HOST: str = "127.0.0.1"
+    # 8000 Windows'ta sik kullanilan bir port (Django vb.); catisma yasanmamasi
+    # icin varsayilan 8010'dur. .env icinden degistirilebilir.
+    PORT: int = 8010
+    DEFAULT_LOCALE: Literal["tr", "en"] = "tr"
+
+    # ------------------------------------------------------------- veritabani
+    # Gelistirme: SQLite (aiosqlite). Uretim: PostgreSQL (asyncpg).
+    DATABASE_URL: str = ""
+
+    # ------------------------------------------------------------- guvenlik
+    # Uretimde MUTLAKA .env uzerinden verilmelidir. Bos ise gelistirme icin
+    # sureç basina rastgele uretilir (yeniden baslatmada oturumlar duser).
+    SECRET_KEY: str = Field(default="")
+    # API anahtarlarini veritabaninda sifrelemek icin kullanilan ana anahtar.
+    SECRETS_ENCRYPTION_KEY: str = Field(default="")
+
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 8  # 8 saat - bir vardiya
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 14
+    JWT_ALGORITHM: str = "HS256"
+
+    PASSWORD_MIN_LENGTH: int = 10
+    MAX_LOGIN_ATTEMPTS: int = 5
+    LOGIN_LOCKOUT_MINUTES: int = 15
+
+    # CORS - uretimde daraltilir
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    # Hiz sinirlama (dakika basina istek)
+    RATE_LIMIT_ENABLED: bool = True
+    RATE_LIMIT_DEFAULT_PER_MINUTE: int = 300
+    RATE_LIMIT_AUTH_PER_MINUTE: int = 10
+    RATE_LIMIT_AI_PER_MINUTE: int = 30
+
+    # Dosya yukleme
+    MAX_UPLOAD_MB: int = 15
+    ALLOWED_UPLOAD_EXTENSIONS: str = ".pdf,.png,.jpg,.jpeg,.webp,.csv,.xlsx,.txt"
+
+    # ------------------------------------------------------------------- AI
+    AI_ENABLED: bool = True
+    AI_DEFAULT_PROVIDER: str = "lmstudio"
+    AI_REQUEST_TIMEOUT_SECONDS: int = 120
+    AI_MAX_RETRIES: int = 2
+
+    # LM Studio (yerel, OpenAI uyumlu)
+    LMSTUDIO_ENABLED: bool = True
+    LMSTUDIO_BASE_URL: str = "http://localhost:1234/v1"
+    LMSTUDIO_MODEL: str = ""
+    LMSTUDIO_EMBEDDING_MODEL: str = "text-embedding-nomic-embed-text-v1.5"
+
+    # Anthropic Claude
+    ANTHROPIC_ENABLED: bool = True
+    ANTHROPIC_API_KEY: str = ""
+    ANTHROPIC_BASE_URL: str = "https://api.anthropic.com/v1"
+    ANTHROPIC_MODEL: str = ""
+    ANTHROPIC_VERSION: str = "2023-06-01"
+
+    # NVIDIA Build (OpenAI uyumlu)
+    NVIDIA_ENABLED: bool = True
+    NVIDIA_API_KEY: str = ""
+    NVIDIA_BASE_URL: str = "https://integrate.api.nvidia.com/v1"
+    NVIDIA_MODEL: str = ""
+
+    # Genel OpenAI uyumlu ek saglayici
+    OPENAI_COMPAT_ENABLED: bool = False
+    OPENAI_COMPAT_NAME: str = "openai-compat"
+    OPENAI_COMPAT_API_KEY: str = ""
+    OPENAI_COMPAT_BASE_URL: str = ""
+    OPENAI_COMPAT_MODEL: str = ""
+
+    # ------------------------------------------------------- AI terminal/ajan
+    AGENT_ENABLED: bool = True
+    # Ajanin yazabilecegi TEK kok dizin. Disina cikis kod duzeyinde engellenir.
+    AGENT_WORKSPACE: str = str(PROJECT_ROOT)
+    AGENT_COMMAND_TIMEOUT_SECONDS: int = 180
+    AGENT_MAX_OUTPUT_BYTES: int = 256_000
+    AGENT_REQUIRE_APPROVAL: bool = True
+
+    # ------------------------------------------------------------- kayit/log
+    LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    LOG_JSON: bool = False
+    LOG_FILE: str = str(LOGS_DIR / "app.log")
+
+    # --------------------------------------------------------------- demo
+    SEED_DEMO_DATA: bool = True
+
+    # ------------------------------------------------------------ dogrulama
+    @field_validator("SECRET_KEY", "SECRETS_ENCRYPTION_KEY", mode="after")
+    @classmethod
+    def _fill_dev_secret(cls, v: str) -> str:
+        return v or secrets.token_urlsafe(48)
+
+    @property
+    def database_url(self) -> str:
+        if self.DATABASE_URL:
+            return self.DATABASE_URL
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        return f"sqlite+aiosqlite:///{(DATA_DIR / 'winery.db').as_posix()}"
+
+    @property
+    def sync_database_url(self) -> str:
+        """Alembic ve yedekleme betikleri icin senkron surucu URL'si."""
+        url = self.database_url
+        return url.replace("+aiosqlite", "").replace("+asyncpg", "")
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def is_production(self) -> bool:
+        return self.APP_ENV == "production"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def allowed_upload_extensions(self) -> set[str]:
+        return {
+            e.strip().lower()
+            for e in self.ALLOWED_UPLOAD_EXTENSIONS.split(",")
+            if e.strip()
+        }
+
+    @property
+    def agent_workspace_path(self) -> Path:
+        return Path(self.AGENT_WORKSPACE).resolve()
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    s = Settings()
+    for d in (DATA_DIR, LOGS_DIR, UPLOADS_DIR, BACKUPS_DIR):
+        d.mkdir(parents=True, exist_ok=True)
+    return s
+
+
+settings = get_settings()

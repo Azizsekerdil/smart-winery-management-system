@@ -1,0 +1,231 @@
+# Test Raporu
+
+**Tarih:** 15.08.2026
+**Ortam:** Windows 11 Pro (10.0.26200) · Python 3.14.0 · Node.js 24.15.0
+**Donanım:** AMD Ryzen 9 7845HX (12 çekirdek / 24 iş parçacığı) · 31 GB RAM · NVIDIA RTX 4060 Laptop
+
+---
+
+## Özet
+
+| Kalite kapısı | Kapsam | Sonuç |
+|---|---|---|
+| **Ruff** (kod kalitesi + bandit güvenlik) | `backend/`, `tests/`, `scripts/` | ✅ **All checks passed** |
+| **mypy** (statik tip denetimi) | 75 kaynak dosya | ✅ **Success: no issues found** |
+| **pytest** (backend) | 225 test | ✅ **225 geçti / 0 başarısız** |
+| **TypeScript** (frontend) | 30 dosya, `strict` kip | ✅ **Hata yok** |
+| **Vite production build** | Frontend paketleme | ✅ **Başarılı** (2543 modül) |
+| **Alembic migration** | 48 tablo | ✅ **Üretildi ve uygulandı** (`0001_ilk_sema`) |
+
+Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
+
+---
+
+## Kod ölçüsü
+
+| Bileşen | Dosya | Satır |
+|---|---|---|
+| Backend (`backend/app`) | 75 | 20.693 |
+| Testler (`tests`) | 9 | 2.915 |
+| Frontend (`frontend/src`) | 30 | 8.955 |
+| Alembic göçleri | 2 | 1.867 |
+| PowerShell betikleri | 5 | 482 |
+| AI değerlendirme betiği | 1 | 354 |
+| **Toplam** | **122** | **35.266** |
+
+**API yüzeyi:** 150 uç nokta / 224 işlem · **Veri modeli:** 48 tablo
+
+---
+
+## Test dağılımı
+
+| Dosya | Test | Kapsam |
+|---|---|---|
+| `test_sandbox.py` | 66 | AI terminali güvenlik sınırları |
+| `test_winery_flow.py` | 25 | Uçtan uca şaraphane iş akışı |
+| `test_ai_providers.py` | 27 | Sağlayıcı soyutlaması, hata toleransı |
+| `test_security_masking.py` | 23 | Gizli bilgi maskeleme ve şifreleme |
+| `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
+| `test_permissions.py` | 18 | Rol tabanlı yetkilendirme |
+| `test_reports_exports.py` | 26 | Maliyet, raporlar, dışa aktarma |
+| `test_auth.py` | 16 | Kimlik doğrulama ve oturum |
+| **Toplam** | **225** | |
+
+---
+
+## 1. Kimlik doğrulama ve oturum (16 test)
+
+✅ Sağlık kontrolü · başarılı giriş · hatalı parola · olmayan kullanıcıda **aynı yanıt**
+(kullanıcı numaralandırma engellendi) · 5 denemeden sonra **hesap kilitleme (423)** ·
+belirteçsiz/geçersiz belirteçle erişim reddi · `me` uç noktasının yetki listesi
+döndürmesi · belirteç yenileme · çıkışta yenileme belirtecinin **iptal edilmesi** ·
+parola değiştirme · 4 farklı **zayıf parolanın reddi** · parola karmasının yanıtlarda
+görünmemesi.
+
+## 2. Yetkilendirme (18 test)
+
+✅ Denetçi rolünde **hiçbir yazma yetkisi olmaması** · sistem yöneticisinde tüm
+yetkilerin bulunması · laboratuvar teknisyeninin **kendi sonucunu onaylayamaması** ·
+AI terminal onay yetkisinin yalnızca sistem yöneticisinde olması · rol birleştirme ·
+bilinmeyen rolün yok sayılması · rol bazlı API erişimi (bağcı 201 / enolog 403 /
+denetçi 403) · **yetkisiz erişimin denetim günlüğüne yazılması** · son aktif sistem
+yöneticisinin pasife alınamaması · AI terminaline yetkisiz erişimin reddi.
+
+## 3. Şaraphane iş akışı (25 test)
+
+✅ **Üzüm kabulü** — kayıt, tutar hesabı, brüt−dara=net tutarsızlığının reddi, QR üretimi
+(gerçek PNG doğrulandı)
+✅ **Parti** — çoklu üzüm kabulünden parti oluşturma, **geriye izlemede iki kaynağın da
+görünmesi**, zaman çizelgesi
+✅ **Bölme** — hacim düşümü, izlenebilirlik bağlantısının korunması, aşırı bölmenin reddi
+✅ **Tank transferi** — hacim güncellemeleri, tank durumlarının değişmesi, **kapasite
+aşımının reddi**, aynı tanka transferin reddi
+✅ **Fermantasyon** — başlatma, aynı partide ikinci fermantasyonun reddi, ölçüm girişi,
+eğri üretimi ve **tahmini bitiş**, sıcaklık aşımında **anomali + uyarı**, hedef Brix'e
+ulaşınca **otomatik tamamlanma ve parti aşamasının ilerlemesi**, boş ölçümün reddi,
+katkı maddesi
+✅ **Laboratuvar** — numune → sonuç → onay akışı, **teknisyenin onaylayamaması**,
+enologun onaylaması, onaylanmış sonucun değiştirilememesi, spesifikasyon dışı sonuçta
+**otomatik uyarı**, SO₂ tutarsızlığının reddi
+✅ **Kupaj** — senaryo oluşturma, oran hesabı, **onaysız uygulamanın reddi**, onay,
+uygulama, **iki kaynak partinin de izlenebilirlikte görünmesi**, kaynak hacim düşümü
+✅ **Şişeleme** — emir, LOT numarası, başlatmadan bitirmenin reddi, hat başlatma,
+tamamlama, **ambalaj stoğunun otomatik düşmesi**, **bitmiş ürünün stoğa girmesi**,
+ileriye izlemede şişeleme emrinin görünmesi, etiket önizleme, hacim aşımının reddi
+✅ **Fıçı** — dolum, aşırı dolumun reddi, boşaltım, mahzen haritası
+✅ **Kontrol paneli** — KPI'lar, aktif fermantasyonlar, tank doluluk
+
+## 4. Stok (14 test)
+
+✅ Stok girişi ve seviye hesabı
+✅ **FIFO** — eski partiden önce tüketim, kalan miktarın doğrulanması (1000 adet ESKİ
+8,00 TRY + 200 adet YENİ 12,00 TRY)
+✅ **FEFO** — son kullanma tarihi yakın partinin önce tüketilmesi (giriş sırasına
+bakılmaksızın)
+✅ Yetersiz stokta çıkışın reddi · minimum stok altında **otomatik uyarı** · depolar arası
+transfer · aynı depoya transferin reddi · sayım düzeltmesi · son kullanma tarihi
+yaklaşanlar
+✅ **Satın alma** — sipariş, KDV hesabı, mal kabul → stok girişi, fazla teslimin reddi
+✅ **Sevkiyat** — oluşturma, sevk → stok çıkışı, teslim, sevk edilmiş kaydın
+değiştirilememesi, stoksuz sevkiyatın reddi
+
+## 5. AI terminali güvenliği (66 test)
+
+Bu, ürünün en kritik güvenlik kontrolüdür ve en yoğun test edilen alandır.
+
+✅ **Yol hapsi** — `C:\Windows\System32`, `C:\Users\Public`, `..\..\`, `D:\BaskaProje`,
+UNC yolu, `%USERPROFILE%\.ssh\id_rsa`, `/etc/passwd` **reddedildi**; çalışma alanı içi
+yollar kabul edildi; `..` normalize edildikten sonra denetlendi
+✅ **Yasaklı komutlar (19 örnek)** — `rm -rf`, `del /s /q`, `Remove-Item -Recurse`,
+`format C:`, `reg add`, `netsh firewall`, `Set-MpPreference`, `shutdown`, `taskkill`,
+`curl`, `Invoke-WebRequest`, `git push`, `npm publish`, `alembic downgrade`,
+`type .env`, `cat ~/.ssh/id_rsa`, `net user`, `icacls` — hepsi engellendi
+✅ **Kabuk zincirleme (6 örnek)** — `&&`, `;`, `|`, `>`, `$( )`, `&` engellendi
+(izin listesini atlatma yolu kapalı)
+✅ İzin listesi dışı çalıştırılabilir (`powershell`) engellendi · çok satırlı komut
+engellendi · git yıkıcı alt komutları (`clean`, `remote`, `gc`) engellendi
+✅ Geliştirme komutları (9 örnek) izinli · yüksek riskli komutlar **işaretlendi**
+✅ **Plan riski** — yıkıcı plan "engellendi", çalışma alanı dışı dosya "engellendi",
+hassas dosya (sandbox.py, permissions.py) "yüksek risk"
+✅ **API akışı** — engellenen planın **onaylanamaması (409)**, onaysız çalıştırmanın
+reddi (409), çalışma alanı dışı `cwd` reddi (403), engellenen komut denemesinin
+**denetim günlüğüne yazılması**
+✅ **Uçtan uca kanıt:** sandbox dışına dosya yazma denemesi hem reddedildi hem de
+hedef dosyanın **fiilen oluşmadığı** doğrulandı
+
+## 6. Gizli bilgi maskeleme (23 test)
+
+✅ 7 farklı anahtar biçimi (Anthropic, NVIDIA, OpenAI, GitHub, JWT, AWS, kendi
+belirtecimiz) log metninden temizlendi
+✅ `anahtar=değer` kalıpları maskelendi · iç içe sözlük ve listelerde maskeleme ·
+zararsız metnin **değişmemesi** · standart logging filtresi
+✅ Şifreleme gidiş-dönüş · bozuk şifreli değerin güvenli davranışı · aynı değerin
+**farklı şifreli metin** üretmesi (rastgele IV) · maskelemenin yalnızca son 4 karakteri
+göstermesi · parmak izinin geri döndürülemezliği
+✅ **API anahtarının hiçbir uç noktadan okunamaması** · anahtar değişikliğinin denetime
+**maskeli** yazılması · parolanın denetim günlüğünde görünmemesi (`$argon2` dahil) ·
+anahtar silme · **denetim kaydının silinememesi (405)** · güvenlik başlıkları
+
+## 7. Yapay zekâ sağlayıcıları (27 test)
+
+✅ Tüm sağlayıcıların ortak arabirimi uygulaması · sınır işaretlerinin doğruluğu
+(`requires_api_key`, `is_external`) · **hassas görevlerin öncelikle yerel modele
+yönlendirilmesi** · token tahmini · maliyet hesabı
+✅ OpenAI uyumlu sohbet ve model listesi (sahte HTTP taşıyıcısı) · 5 HTTP hata kodunun
+doğru sınıflandırılması · **hata mesajında anahtarın sızmaması** · bağlantı hatasında
+anlaşılır Türkçe mesaj
+✅ Claude istek biçimi (`system` ayrı alan, `x-api-key`, `anthropic-version`) ·
+anahtarsız çalışmada yönlendirici hata · model listesi
+✅ NVIDIA OpenAI uyumluluğu · anahtarsız durumda `build.nvidia.com` yönlendirmesi ·
+varsayılan adres
+✅ LM Studio anahtar gerektirmemesi · **kapalıyken uygulamanın çökmemesi** ve
+"LM Studio uygulamasını açıp yerel sunucuyu başlatın" mesajı
+✅ **Tüm sağlayıcılar kapalıyken** sohbetin 503 + Türkçe açıklama döndürmesi
+✅ Veri kapsamı önizlemesi — harici sağlayıcıda **uyarı**, yerel sağlayıcıda "veriler
+makineden çıkmaz"
+✅ Sayısal özelliklerin (kalite puanı, stok/bakım tahmini) **sağlayıcısız çalışması**
+
+## 8. Raporlar ve dışa aktarma (26 test)
+
+✅ Excel (zip yapısı), CSV (UTF-8 BOM + Türkçe karakterler + `;` ayracı), PDF
+(`%PDF-` başlığı ve `%%EOF`) üretimi
+✅ Parti maliyeti — üzüm/işçilik/enerji bileşenleri, litre başı maliyet, oranların
+ayarlanabilirliği
+✅ **Kupaj maliyetinin kaynak partilerden oransal taşınması**
+✅ Üretim özeti · 5 rapor × 3 biçim = **15 dışa aktarma kombinasyonu**
+✅ İzlenebilirlik raporu (lot_id zorunluluğu dahil) · bilinmeyen rapor reddi ·
+**dışa aktarmanın denetim günlüğüne yazılması** · yetkisiz kullanıcının reddi
+
+---
+
+## Canlı entegrasyon doğrulaması (LM Studio)
+
+Gerçek yerel model (`qwen/qwen3-vl-8b`) ile uçtan uca çalıştırıldı:
+
+| Adım | Sonuç |
+|---|---|
+| Giriş | ✅ `enolog` / Dr. Mehmet Aksoy |
+| Sağlayıcı bağlantı testi (sohbetli) | ✅ 478 ms · yanıt: `BAĞLANTI TAMAM` |
+| Model listesi | ✅ 6 model |
+| Veri kapsamı önizlemesi | ✅ `harici=False` · 2 kayıt · 1.063 karakter |
+| **Parti verisiyle gerçek sohbet** | ✅ 774+703 token · 51,8 sn · tutarlı Türkçe enolojik yanıt |
+| Fermantasyon tahmini (LLM'siz) | ✅ Tahmini bitiş + hız gerekçesi |
+| Risk + LLM yorumu | ✅ `severity=uyari` · Türkçe değerlendirme |
+| Kullanım kaydı | ✅ 6 istek · 1.372+1.041 token |
+| Denetim günlüğü | ✅ 4 AI istek kaydı · **veri kapsamı kayıtlı** |
+
+Model karşılaştırması: [`AI_MODEL_EVALUATION.md`](AI_MODEL_EVALUATION.md)
+
+---
+
+## Testlerin ortaya çıkardığı ve düzeltilen gerçek hatalar
+
+Bu testler yalnızca doğrulama yapmadı; **10 gerçek hata buldu** ve hepsi düzeltildi:
+
+| # | Hata | Kök neden | Düzeltme |
+|---|---|---|---|
+| 1 | Tablolar oluşturulamıyor/silinemiyor | `bottling_orders` ↔ `inventory_items` **dairesel FK** | `inventory_items.bottling_order_id` mantıksal referansa çevrildi |
+| 2 | Kayıt oluşturma 409 veriyor | Şema NOT NULL sütunlara `None` gönderiyordu | Şemalara varsayılan doldurma + CRUD katmanında None süzme |
+| 3 | Denetim günlüğü 500 veriyor | `Numeric` sütunlar `Decimal` döndürüyor, JSON'a yazılamıyor | `to_dict()` içinde `Decimal → float` |
+| 4 | `MissingGreenlet` çökmesi | `updated_at` UPDATE sonrası "expired"; asenkron bağlamda senkron SELECT | `to_dict()` yalnızca **yüklenmiş** alanları okur |
+| 5 | Kupaj/reçete/sipariş yanıtları çöküyor | Pydantic, ORM'den **tembel ilişkiyi** okumaya çalışıyor | Açık sözlükten doğrulama |
+| 6 | FIFO çıkışında benzersizlik ihlali | Kod üreteci **bekleyen** nesneleri görmüyordu | `session.new` de dikkate alınır |
+| 7 | FastAPI şema üretimi patlıyor | CRUD fabrikasında ertelenmiş açıklamalar yerel adları çözemiyor | Modülde `from __future__ import annotations` kaldırıldı |
+| 8 | Gemma 4 **boş yanıt** veriyor | Akıl yürütme modeli bütçeyi düşünmeye harcıyor | `reasoning_tokens` okunur, açık hata verilir |
+| 9 | BioMistral **HTTP 400** veriyor | Sohbet şablonu `system` rolünü desteklemiyor | Sistem yönergesi katlanıp bir kez yeniden denenir |
+| 10 | Zaman aşımı süresi katlanıyor | Yeniden deneme yavaş modelde 2× bekleme | Zaman aşımında **yeniden denenmez** |
+
+Ayrıca `%USERPROFILE%` gibi ortam değişkeni içeren yolların sandbox kontrolünde
+gözden kaçtığı fark edildi ve **derinlemesine savunma** olarak reddedilmesi eklendi.
+
+---
+
+## Bilinen sınırlar
+
+| Konu | Durum |
+|---|---|
+| Frontend uçtan uca (E2E) testleri | Yok — arayüz tarayıcıda **elle** doğrulandı (giriş, pano, parti detayı, izlenebilirlik). Playwright/Cypress eklenmesi sonraki aşamaya bırakıldı |
+| Claude / NVIDIA **canlı** testleri | Yapılmadı — ücret doğurabileceği için kullanıcı onayı beklenmektedir. Sahte taşıyıcıyla protokol uyumu tam olarak test edildi |
+| Yük ve başarım testi | Yapılmadı |
+| PostgreSQL üzerinde test | Yapılmadı — testler SQLite üzerinde çalışır; `asyncpg` sürücüsü kurulu ve `DATABASE_URL` ile devreye girer |
+| Kapsam (coverage) yüzdesi | Ölçülmedi; `-Kapsam` anahtarıyla üretilebilir |

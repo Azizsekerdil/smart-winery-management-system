@@ -1,0 +1,207 @@
+"""FastAPI uygulama giris noktasi."""
+
+from __future__ import annotations
+
+import datetime as dt
+import traceback
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
+
+from fastapi import FastAPI, Request, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
+from app import __version__
+from app.api.router import api_router
+from app.core.config import settings
+from app.core.logging import configure_logging, get_logger, scrub
+from app.core.ratelimit import RateLimitMiddleware
+from app.db.base import Base
+from app.db.session import SessionLocal, dispose_engine, engine
+from app.models import *
+from app.services.ai.base import ProviderError
+
+log = get_logger("app")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    configure_logging()
+    log.info(
+        "baslatiliyor",
+        app=settings.APP_NAME,
+        version=__version__,
+        env=settings.APP_ENV,
+        db="sqlite" if settings.is_sqlite else "postgresql",
+    )
+
+    # Gelistirmede tablolari otomatik olustur; uretimde Alembic kullanilir.
+    if settings.is_sqlite:
+        async with engine.begin() as conn:
+            await conn.run_sync(Base.metadata.create_all)
+
+    from app.services.ai.registry import ensure_default_configs
+
+    async with SessionLocal() as session:
+        await ensure_default_configs(session)
+
+    if settings.is_production:
+        problems = []
+        if not settings.DATABASE_URL:
+            problems.append("DATABASE_URL tanımlı değil (üretimde PostgreSQL önerilir).")
+        if "*" in settings.cors_origins:
+            problems.append("CORS ayarı üretimde '*' olmamalıdır.")
+        for p in problems:
+            log.warning("uretim_uyarisi", detail=p)
+
+    yield
+
+    log.info("kapatiliyor")
+    await dispose_engine()
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    version=__version__,
+    description=(
+        "Bağdan şişeye tüm şaraphane süreçlerini yöneten API. "
+        "Yapay zekâ sağlayıcıları (LM Studio / Claude / NVIDIA) ortak bir "
+        "soyutlama katmanı üzerinden kullanılır."
+    ),
+    lifespan=lifespan,
+    docs_url="/docs",
+    redoc_url="/redoc",
+    openapi_url="/openapi.json",
+    contact={"name": "Şaraphane Yönetim Sistemi"},
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept", "Accept-Language"],
+    expose_headers=["Content-Disposition", "X-RateLimit-Remaining"],
+    max_age=600,
+)
+app.add_middleware(RateLimitMiddleware)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next: Any) -> Any:
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if settings.is_production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return response
+
+
+# ------------------------------------------------------------- hata isleme
+@app.exception_handler(RequestValidationError)
+async def validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    errors = []
+    for err in exc.errors():
+        loc = " → ".join(str(x) for x in err.get("loc", []) if x != "body")
+        errors.append({"alan": loc or "gövde", "hata": err.get("msg", "")})
+    return JSONResponse(
+        status_code=422,  # Unprocessable Content
+        content={
+            "detail": "Girdi doğrulaması başarısız.",
+            "hatalar": errors,
+        },
+    )
+
+
+@app.exception_handler(IntegrityError)
+async def integrity_handler(request: Request, exc: IntegrityError) -> JSONResponse:
+    log.warning("veritabani_kisit_ihlali", path=request.url.path, error=scrub(str(exc.orig)))
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={
+            "detail": (
+                "Kayıt işlemi veritabanı kısıtına takıldı. Benzersiz olması gereken "
+                "bir alan (kod, ad veya e-posta) zaten kullanılıyor olabilir."
+            )
+        },
+    )
+
+
+@app.exception_handler(ProviderError)
+async def provider_handler(request: Request, exc: ProviderError) -> JSONResponse:
+    """Yapay zekâ sağlayıcı hataları 503 döner; mesaj zaten maskelenmiştir."""
+    log.warning(
+        "ai_saglayici_hatasi",
+        path=request.url.path,
+        kind=exc.kind,
+        error=exc.safe_message,
+    )
+    code = (
+        status.HTTP_401_UNAUTHORIZED
+        if exc.kind == "yetkilendirme"
+        else status.HTTP_429_TOO_MANY_REQUESTS
+        if exc.kind == "hiz_siniri"
+        else status.HTTP_503_SERVICE_UNAVAILABLE
+    )
+    return JSONResponse(status_code=code, content={"detail": exc.safe_message})
+
+
+@app.exception_handler(SQLAlchemyError)
+async def sqlalchemy_handler(request: Request, exc: SQLAlchemyError) -> JSONResponse:
+    log.error(
+        "veritabani_hatasi",
+        path=request.url.path,
+        error=scrub(str(exc)),
+        traceback=scrub(traceback.format_exc()) if settings.DEBUG else None,
+    )
+    detail = "Veritabanı hatası oluştu. Sistem yöneticisine bildirin."
+    if settings.DEBUG:
+        detail += f" ({scrub(str(exc))[:300]})"
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, content={"detail": detail}
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_handler(request: Request, exc: Exception) -> JSONResponse:
+    log.error(
+        "beklenmeyen_hata",
+        path=request.url.path,
+        error_type=type(exc).__name__,
+        error=scrub(str(exc)),
+        traceback=scrub(traceback.format_exc()) if settings.DEBUG else None,
+    )
+    detail = "Beklenmeyen bir hata oluştu."
+    if settings.DEBUG:
+        detail += f" ({type(exc).__name__}: {scrub(str(exc))[:300]})"
+    return JSONResponse(status_code=500, content={"detail": detail})
+
+
+# ------------------------------------------------------------------ genel
+@app.get("/health", tags=["Sistem"], summary="Sağlık kontrolü")
+async def health() -> dict:
+    return {
+        "durum": "calisiyor",
+        "uygulama": settings.APP_NAME,
+        "surum": __version__,
+        "ortam": settings.APP_ENV,
+        "zaman": dt.datetime.now(dt.UTC).isoformat(),
+    }
+
+
+@app.get("/", tags=["Sistem"], summary="Kök")
+async def root() -> dict:
+    return {
+        "mesaj": f"{settings.APP_NAME} API çalışıyor.",
+        "surum": __version__,
+        "dokumantasyon": "/docs",
+        "api": settings.API_V1_PREFIX,
+    }
+
+
+app.include_router(api_router, prefix=settings.API_V1_PREFIX)

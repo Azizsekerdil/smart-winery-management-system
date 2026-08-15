@@ -1,0 +1,183 @@
+# Güvenlik
+
+Bu belge sistemin güvenlik tasarımını, uygulanan kontrolleri ve üretime geçiş
+kontrol listesini açıklar.
+
+---
+
+## 1. Kimlik doğrulama
+
+| Kontrol | Uygulama |
+|---|---|
+| Parola karması | **Argon2id** — `time_cost=3`, `memory_cost=64 MiB`, `parallelism=4`, 32 baytlık özet, 16 baytlık tuz (OWASP Password Storage Cheat Sheet) |
+| Parola politikası | En az 10 karakter, en az bir büyük harf, bir küçük harf ve bir rakam (Türkçe karakterler dahil) |
+| Otomatik yeniden karma | Argon2 parametreleri güçlendirildiğinde başarılı girişte parola şeffafça yeniden karmalanır |
+| Oturum | Kısa ömürlü **JWT erişim belirteci** (8 saat) + veritabanında tutulan, **iptal edilebilir yenileme belirteci** (14 gün) |
+| Belirteç saklama | Yenileme belirtecinin kendisi değil, yalnızca `jti` kimliği saklanır |
+| Kaba kuvvet koruması | 5 hatalı denemeden sonra hesap 15 dakika kilitlenir |
+| Kullanıcı numaralandırma | Var olmayan kullanıcı ve hatalı parola **aynı** yanıtı döndürür; sahte doğrulama ile zamanlama farkı azaltılır |
+| Parola değişimi | Diğer tüm oturumlar iptal edilir |
+| Yönetici sıfırlaması | Tüm oturumlar iptal edilir, kullanıcı ilk girişte parola değiştirmeye zorlanır |
+
+## 2. Yetkilendirme (RBAC)
+
+- **12 rol**, **40+ ayrık yetki** (`kaynak:eylem` biçiminde)
+- Tek kaynak-ı hakikat: `backend/app/core/permissions.py`
+- Her uç nokta gerekli yetkiyi bildirimsel olarak şart koşar
+- **Yetkisiz erişim denemeleri denetim günlüğüne yazılır** (`izinsiz_erisim`)
+- Görevler ayrılığı: analizi yapan kişi kendi laboratuvar sonucunu onaylayamaz
+- Salt okunur **denetçi** rolünde hiçbir yazma yetkisi yoktur (testle doğrulanır)
+- Sistemde **en az bir aktif sistem yöneticisi** kalması zorlanır
+
+## 3. Gizli bilgi yönetimi
+
+| Katman | Kontrol |
+|---|---|
+| Depolama | API anahtarları **Fernet** (AES-128-CBC + HMAC-SHA256) ile şifrelenir; anahtar `SECRETS_ENCRYPTION_KEY`'den **HKDF-SHA256** ile türetilir |
+| Okuma | Anahtarlar **hiçbir uç noktadan okunamaz**. Yalnızca "var/yok", maskeli gösterim ve geri döndürülemez 12 haneli parmak izi sunulur |
+| Günlükler | `app/core/logging.py` içindeki `scrub()` her kaydı temizler: Anthropic (`sk-ant-`), NVIDIA (`nvapi-`), OpenAI (`sk-`), GitHub (`gh*_`), JWT, AWS anahtarları ve `api_key=`/`password=` kalıpları |
+| Denetim günlüğü | Hassas alan adları (`password`, `api_key`, `token`, …) kaydedilmeden önce maskelenir |
+| Alt süreçler | AI terminali komutlarına `ANTHROPIC_*`, `NVIDIA_*`, `OPENAI_*`, `SECRET*`, `GITHUB_*`, `DATABASE_URL` ortam değişkenleri **aktarılmaz** |
+| Sürüm kontrolü | `.env`, veritabanı, günlükler, yüklemeler, model dosyaları `.gitignore` ile dışlanır |
+
+Anahtar rotasyonu:
+
+```powershell
+# 1. Yeni anahtar üret (ekrana yazdırmadan .env'e yazın)
+.venv\Scripts\python.exe -c "import secrets; print(secrets.token_urlsafe(48))"
+# 2. SECRETS_ENCRYPTION_KEY değiştirilirse kayıtlı API anahtarları ÇÖZÜLEMEZ;
+#    Ayarlar ekranından yeniden girilmelidir.
+# 3. SECRET_KEY değiştirilirse tüm oturumlar düşer (beklenen davranış).
+```
+
+## 4. Girdi doğrulama ve enjeksiyon
+
+- Tüm istek gövdeleri **Pydantic v2** ile doğrulanır (tip, aralık, uzunluk, iş kuralı)
+- Veritabanı erişimi **yalnızca SQLAlchemy ORM / parametreli sorgu** iledir; dize
+  birleştirmeyle SQL kurulmaz
+- Alan bazlı doğrulayıcılar iş kurallarını da denetler (brüt−dara=net, serbest SO₂ ≤
+  toplam SO₂, sıcaklık min ≤ maks, kupaj oranı toplamı %100 …)
+- Yanıtlar Pydantic şemalarıyla süzülür; model alanları istemeden sızmaz
+
+## 5. Dosya yükleme
+
+- **Uzantı beyaz listesi** (`.pdf .png .jpg .jpeg .webp .csv .xlsx .txt`)
+- Boyut sınırı akış sırasında denetlenir (varsayılan 15 MB) — bellek tüketimi sınırlı
+- Dosya adı `Path(...).name` ile sadeleştirilir (dizin geçişi engellenir)
+- Diskte **rastgele UUID** adıyla saklanır; kullanıcı adı yalnızca meta veride tutulur
+- İçerik **SHA-256** özeti hesaplanır (bütünlük ve yineleme tespiti)
+
+## 6. Ağ ve taşıma
+
+| Kontrol | Uygulama |
+|---|---|
+| CORS | Yalnızca yapılandırılmış kökenlere izin verilir; üretimde `*` kullanılmamalıdır (açılışta uyarı verilir) |
+| Hız sınırlama | Kayan pencere: genel 300/dk, kimlik doğrulama **10/dk**, AI uç noktaları 30/dk |
+| Güvenlik başlıkları | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, üretimde `Strict-Transport-Security` |
+| Hata yanıtları | Yığın izi ve iç ayrıntı üretimde **gösterilmez**; günlüğe maskelenmiş olarak yazılır |
+
+## 7. AI terminali güvenlik modeli
+
+İki bağımsız savunma katmanı vardır ve **ikisi de kod düzeyindedir** — yapay zekâ
+tarafından değiştirilemez.
+
+### Katman 1 — Yol hapsi (path jail)
+
+- Her yol `AGENT_WORKSPACE` (varsayılan `D:\Wine`) altına göre **çözümlendikten sonra**
+  denetlenir; `..`, sembolik bağ, sürücü değişimi ve UNC yolları normalize edilir
+- Ortam değişkeni genişlemesi içeren yollar (`%USERPROFILE%`, `$HOME`, `~`) reddedilir
+- Çalışma dizini de aynı denetimden geçer
+
+### Katman 2 — Komut politikası
+
+- **İzin listesi**: yalnızca `python, pip, pytest, ruff, mypy, alembic, uvicorn, npm, npx, node, git, echo, dir, ls, where` çalıştırılabilir
+- **Kabuk zincirleme yasak**: `&&`, `||`, `;`, `|`, `>`, `<`, `` ` ``, `$(`, `&` içeren komut reddedilir — aksi hâlde izin listesi atlatılabilirdi
+- **Kabuk kullanılmaz**: `shell=False` ile doğrudan süreç başlatılır; kabuk enjeksiyonu yüzeyi yoktur
+- **Kara liste** (20+ kalıp): özyinelemeli silme, disk biçimlendirme, kayıt defteri, güvenlik yazılımı, servis/süreç sonlandırma, kullanıcı-yetki değişikliği, dosya izni, ağdan indirme, dinamik komut çalıştırma, `git push`, paket yayınlama, `alembic downgrade`, `.env` ve kimlik dosyası erişimi
+- `git` ve `pip`/`npm` için **alt komut** düzeyinde denetim
+
+### İş akışı zorlaması
+
+```
+Plan → Risk değerlendirmesi → KULLANICI ONAYI → Git kontrol noktası + geçici dal
+     → Komutları çalıştır → Lint + test → Diff → Birleştir VEYA geri al
+```
+
+- Onaysız çalıştırma **409** ile reddedilir (`AGENT_REQUIRE_APPROVAL=true`)
+- "Engellendi" risk seviyesindeki plan **onaylanamaz**
+- Testler başarısızsa birleştirme reddedilir
+- Her adım (engellenen komut denemeleri dahil) denetim günlüğüne yazılır
+- Zaman aşımı (180 sn) ve çıktı boyutu sınırı (256 KB) uygulanır; çıktı maskelenir
+
+### Ayrı yetki
+
+`ai:terminal` (plan hazırlama) ve `ai:terminal:approve` (onay + çalıştırma) ayrı
+yetkilerdir ve **yalnızca sistem yöneticisi** rolünde bulunur.
+
+## 8. Yapay zekâ ve veri gizliliği
+
+- Harici sağlayıcıya veri gönderilmeden önce **hangi kayıtların gideceği** kullanıcıya
+  gösterilir ve açık onay istenir (`confirm_external_share`); onaysız istek **412** döner
+- Hassas görevler öntanımlı olarak **yerel modele** (LM Studio) yönlendirilir
+- Gönderilen veri kapsamı denetim günlüğüne kaydedilir
+- Yapay zekâ **hiçbir üretim değerini kendiliğinden değiştiremez**; yalnızca öneri üretir
+- Sağlayıcı hata mesajları maskelenerek saklanır
+- RAG gömme vektörleri yerel modelle üretilir; doküman içeriği makineden çıkmaz
+
+## 9. Denetim günlüğü
+
+- Kim, ne, ne zaman + **önce/sonra** değerleri, değişen alan listesi
+- IP adresi, kullanıcı aracısı, istek yolu ve yöntemi
+- AI sağlayıcı/model bilgisi ve terminal görev bağlantısı
+- **Değiştirilemez**: güncelleme uç noktası yoktur, silme `405 Method Not Allowed` döner
+
+## 10. Bağımlılık güvenliği
+
+```powershell
+.venv\Scripts\python.exe -m ruff check backend tests    # bandit (S) kuralları dahil
+.venv\Scripts\python.exe -m pip install pip-audit
+.venv\Scripts\python.exe -m pip_audit                    # bilinen CVE taraması
+cd frontend; npm audit
+```
+
+`ruff` yapılandırmasında **bandit (S)** kural ailesi etkindir; `S603` (alt süreç) ve
+`S105` (sabit parola) istisnaları yalnızca gerekçeli olarak ve dosya bazında verilmiştir.
+
+## 11. Test edilen güvenlik davranışları
+
+`tests/` altında **doğrulanan** kontroller:
+
+| Test dosyası | Kapsam |
+|---|---|
+| `test_auth.py` | Hesap kilitleme, kullanıcı numaralandırma, belirteç iptali, zayıf parola reddi |
+| `test_permissions.py` | Rol matrisi, denetçinin yazma yetkisizliği, son yöneticinin korunması, yetkisiz erişimin denetlenmesi |
+| `test_sandbox.py` | 66 test — yol hapsi, kabuk zincirleme, kara liste, izin listesi, onay zorlaması, çalışma alanı dışına yazmanın **fiilen** engellendiği |
+| `test_security_masking.py` | Anahtar maskeleme, şifreleme gidiş-dönüş, anahtarın hiçbir uçtan okunamaması, denetimde maskeleme, güvenlik başlıkları |
+| `test_ai_providers.py` | Hata mesajlarında anahtar sızmaması, sağlayıcı kapalıyken güvenli davranış |
+
+---
+
+## Üretime geçiş kontrol listesi
+
+- [ ] `APP_ENV=production`, `DEBUG=false`
+- [ ] `SECRET_KEY` ve `SECRETS_ENCRYPTION_KEY` **güçlü ve benzersiz** değerlerle dolduruldu
+- [ ] **Demo kullanıcılar silindi** veya parolaları değiştirildi (`Saraphane2026!` kesinlikle kalmamalı)
+- [ ] `SEED_DEMO_DATA=false`
+- [ ] `DATABASE_URL` PostgreSQL'e ayarlandı; veritabanı kullanıcısı **en az yetkiyle** çalışıyor
+- [ ] `CORS_ORIGINS` yalnızca gerçek arayüz adreslerini içeriyor
+- [ ] Uygulama **HTTPS** arkasında (ters vekil); HSTS etkin
+- [ ] `AGENT_REQUIRE_APPROVAL=true`; AI terminali gerekmiyorsa `AGENT_ENABLED=false`
+- [ ] Hız sınırlama etkin; birden çok işçi (worker) kullanılıyorsa Redis tabanlı sayaca geçildi
+- [ ] Günlük dosyaları döndürülüyor ve erişimi kısıtlı
+- [ ] Otomatik yedekleme kurulu, yedekler **farklı fiziksel ortama** kopyalanıyor
+- [ ] Yedekten geri dönüş **denenmiş** ve çalıştığı doğrulanmış
+- [ ] `pip-audit` ve `npm audit` temiz
+- [ ] Git geçmişinde gizli bilgi taraması yapıldı
+- [ ] `.env` sunucuda yalnızca uygulama kullanıcısı tarafından okunabilir
+
+---
+
+## Güvenlik açığı bildirimi
+
+Bir güvenlik açığı bulduğunuzu düşünüyorsanız **genel bir issue açmayın**. Proje
+sahibiyle doğrudan iletişime geçin ve düzeltme yayımlanana kadar ayrıntıyı paylaşmayın.

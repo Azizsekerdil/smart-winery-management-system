@@ -1,0 +1,125 @@
+# Değişiklik Günlüğü
+
+Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
+[Semantik Sürümleme](https://semver.org/lang/tr/) kurallarını izler.
+
+## [Yayımlanmamış]
+
+### Sonraki aşama için planlananlar
+- Frontend uçtan uca (E2E) testleri — Playwright
+- Masaüstü paketleme (PyWebView) ve Windows kurulum paketi
+- PostgreSQL üzerinde tam test koşusu
+- Sensör/IoT entegrasyonu için WebSocket akışı
+- Redis tabanlı hız sınırlama (çok işçili dağıtım)
+- `pgvector` ile büyük ölçekli RAG
+
+---
+
+## [0.1.0] — 15.08.2026
+
+İlk sürüm. Bağdan şişeye tüm üretim zinciri, rol tabanlı yetkilendirme, üç yapay zekâ
+sağlayıcısı ve güvenli AI terminali.
+
+### Eklendi — Şaraphane çekirdeği
+
+- **48 tablo**luk veri modeli; Alembic ile göç desteği (`0001_ilk_sema`)
+- **Bağ ve üzüm kabulü**: bağ, parsel, üzüm çeşidi, tedarikçi; kantar kaydı,
+  Brix/pH/asitlik/sıcaklık, kalite sınıfı, QR kodu, fotoğraf ve belge ekleri
+- **Parti izlenebilirliği**: `lot_sources` + `lot_links` yönlü çizgesi üzerinde geriye
+  ve ileriye izleme, döngü koruması, derinlik sınırı ve kullanıcıya uyarı
+- **Tank yönetimi**: doluluk, sıcaklık, temizlik durumu, transferler (kapasite ve
+  temizlik denetimli), görsel yerleşim haritası
+- **Fermantasyon**: günlük/sensör ölçümleri, eğriler, maya ve katkılar, eşik alarmları,
+  6 kurallı anomali tespiti, en küçük kareler ile tahmini bitiş tarihi
+- **Laboratuvar**: 15+ parametre, numune yönetimi, spesifikasyon denetimi, onay/red
+  iş akışı, görevler ayrılığı (analizi yapan kendi sonucunu onaylayamaz)
+- **Reçete ve kupaj**: versiyonlu reçeteler, kupaj senaryoları, hacim ağırlıklı
+  alkol/pH/asitlik öngörüsü (pH için H⁺ derişimi), maliyet, yetkili onayı, uygulama
+- **Fıçı ve mahzen**: QR kodlu fıçılar, dolum/boşaltım/topping/temizlik geçmişi,
+  mahzen haritası, fire takibi, tadım notları
+- **Şişeleme**: emir, LOT numarası, hat takibi, ambalaj tüketimi ve bitmiş ürün girişi,
+  fire/verim, etiket önizleme, barkod/QR
+- **Stok**: FIFO/FEFO tüketim motoru, parti bazlı maliyet, minimum stok alarmı,
+  depolar arası transfer, sayım, son kullanma takibi
+- **Satın alma ve sevkiyat**: sipariş, mal kabul, müşteri, sevkiyat, teslim
+- **Bakım ve temizlik**: ekipman envanteri, periyodik bakım, arıza, CIP doğrulama
+- **Maliyet ve raporlama**: parti bazlı maliyet dökümü, kupajda maliyet taşıma,
+  fire/verim, Excel/CSV/PDF dışa aktarma
+- **Kontrol paneli**: 8 KPI, aktif fermantasyonlar, kritik uyarılar, tank doluluk,
+  yaklaşan işlemler, üretim ve stok grafikleri, son faaliyetler, yapay zekâ önerileri
+
+### Eklendi — Güvenlik
+
+- Argon2id parola karması (OWASP parametreleri), parola politikası, otomatik yeniden karma
+- JWT erişim + iptal edilebilir yenileme belirteci; hesap kilitleme; kullanıcı
+  numaralandırma koruması
+- **12 rol / 40+ yetki** ile rol tabanlı yetkilendirme; yetkisiz erişimin denetlenmesi
+- API anahtarlarının Fernet ile şifreli saklanması; hiçbir uçtan okunamaması
+- Günlük ve denetim kayıtlarında otomatik gizli değer maskeleme (7 anahtar biçimi)
+- Hız sınırlama, güvenlik başlıkları, CORS daraltma
+- Dosya yükleme doğrulaması (uzantı, boyut, SHA-256)
+- **Değiştirilemez denetim günlüğü** (önce/sonra değerleri, IP, AI ve terminal bağlantısı)
+
+### Eklendi — Yapay zekâ
+
+- Ortak **`AIProvider`** soyutlaması; uygulama kodu sağlayıcıdan bağımsız
+- **LM Studio** (yerel, anahtarsız), **Claude** (Messages API), **NVIDIA Build**,
+  genişletilebilir OpenAI uyumlu sağlayıcı
+- Bağlantı testi, model listesi (önbellekli), görev bazlı model yönlendirme, akış,
+  yeniden deneme, **güvenli geri dönüş**, token/maliyet kaydı
+- **Veri kapsamı önizlemesi**: harici sağlayıcıya veri gitmeden önce onay
+- **Sayısal AI çekirdeği** (dil modelinden bağımsız): fermantasyon tahmini, anomali
+  tespiti, kalite puanı, risk değerlendirmesi, kupaj öngörüsü, stok ve bakım tahmini
+- **RAG**: doküman parçalama, yerel gömme, kosinüs benzerliği, anahtar kelime yedeği
+- Yapay Zekâ Çalışma Merkezi: 8 görev türü, konuşma geçmişi, kullanım/maliyet paneli
+
+### Eklendi — AI Terminali
+
+- Plan → onay → Git kontrol noktası → çalıştır → lint+test → diff → birleştir/geri al
+- **Yol hapsi**: `AGENT_WORKSPACE` dışına erişim kod düzeyinde engelli
+- **Komut politikası**: izin listesi, kabuk zincirleme yasağı, 20+ yıkıcı kalıp kara listesi,
+  git/pip/npm alt komut denetimi
+- Zaman aşımı, çıktı sınırı, gizli değer maskeleme, alt sürece gizli ortam değişkeni
+  aktarılmaması
+- Ayrı yetkiler: `ai:terminal` (plan) ve `ai:terminal:approve` (onay + çalıştırma)
+
+### Eklendi — Arayüz
+
+- React 19 + TypeScript (strict) + Vite + Tailwind v4 + ECharts
+- 18 sayfa; rol bazlı süzülen menü; koyu/açık tema; şaraphane renk kimliği
+- Türkçe arayüz, İngilizce sözlük altyapısı hazır
+- İzlenebilirlik çizgesi, fermantasyon eğrisi, tank/mahzen görsel yerleşimi,
+  etiket önizleme, maliyet dağılımı
+
+### Eklendi — Araçlar ve dokümantasyon
+
+- `Baslat.bat` tek tık başlatıcı; kurulum, başlatma, test, yedekleme, demo veri betikleri
+- LM Studio model değerlendirme betiği ve raporu
+- README, ARCHITECTURE, SECURITY, THIRD_PARTY_LICENSES, TEST_REPORT,
+  AI_MODEL_EVALUATION, NVIDIA_MODEL_SELECTION
+- **225 test**; Ruff + mypy + TypeScript kalite kapıları
+
+### Düzeltildi — Geliştirme sırasında bulunan gerçek hatalar
+
+| Sorun | Çözüm |
+|---|---|
+| `bottling_orders` ↔ `inventory_items` dairesel yabancı anahtarı tabloların oluşturulmasını engelliyordu | Mantıksal referansa çevrildi |
+| NOT NULL sütunlara şemadan `None` gitmesi kayıt oluşturmayı bozuyordu | Şema varsayılanları + CRUD katmanında None süzme |
+| `Decimal` değerler denetim günlüğünde JSON'a yazılamıyordu | `to_dict()` içinde `float` dönüşümü |
+| `updated_at` alanı asenkron bağlamda `MissingGreenlet` çökmesine yol açıyordu | `to_dict()` yalnızca yüklenmiş alanları okur |
+| Pydantic'in tembel ilişkileri okuması kupaj/reçete/sipariş yanıtlarını çökertiyordu | Açık sözlükten doğrulama |
+| FIFO çıkışında aynı kod üretilip benzersizlik kısıtı ihlal ediliyordu | Kod üreteci bekleyen nesneleri de dikkate alır |
+| CRUD fabrikasında ertelenmiş tip açıklamaları FastAPI şema üretimini bozuyordu | Modülde `from __future__ import annotations` kaldırıldı |
+| Akıl yürütme modelleri (Gemma 4) boş yanıt döndürüyordu | `reasoning_tokens` okunur, açıklayıcı hata verilir |
+| `system` rolünü desteklemeyen modeller HTTP 400 veriyordu | Sistem yönergesi katlanıp bir kez yeniden denenir |
+| Zaman aşımında yeniden deneme bekleme süresini katlıyordu | Zaman aşımında yeniden denenmez |
+| `%USERPROFILE%` gibi genişleyen yollar sandbox denetiminden kaçıyordu | Genişleyen yol kalıpları reddedilir |
+| Demo verisinde tank hacimleri kapasiteyi aşıyordu | Hacimler kapasiteye uyacak şekilde düzeltildi |
+| Demo hasat tarihleri geçmişte kalıp panoyu boş gösteriyordu | Hasat, çalıştırma tarihine göre konumlandırılır |
+
+### Güvenlik notları
+
+- Varsayılan backend portu **8010** (8000 Windows'ta sık kullanılıyor)
+- Demo kullanıcılar yalnızca geliştirme içindir; üretim kontrol listesi
+  [SECURITY.md](SECURITY.md) içindedir
+- LGPL/GPL/AGPL lisanslı hiçbir bağımlılık kullanılmamıştır
