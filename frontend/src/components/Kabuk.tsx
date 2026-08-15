@@ -40,26 +40,26 @@ interface MenuOgesi {
 }
 
 const MENU: MenuOgesi[] = [
-  { yol: '/', etiketAnahtari: 'menu.pano', simge: <LayoutDashboard className="h-4 w-4" />, yetkiler: ['lot:read'], grup: 'Genel' },
-  { yol: '/bag', etiketAnahtari: 'menu.bag', simge: <Grape className="h-4 w-4" />, yetkiler: ['vineyard:read', 'harvest:read'], grup: 'Üretim' },
-  { yol: '/partiler', etiketAnahtari: 'menu.parti', simge: <ListChecks className="h-4 w-4" />, yetkiler: ['lot:read'], grup: 'Üretim' },
-  { yol: '/tanklar', etiketAnahtari: 'menu.tank', simge: <Cylinder className="h-4 w-4" />, yetkiler: ['tank:read'], grup: 'Üretim' },
-  { yol: '/fermantasyon', etiketAnahtari: 'menu.fermantasyon', simge: <Activity className="h-4 w-4" />, yetkiler: ['fermentation:read'], grup: 'Üretim' },
-  { yol: '/laboratuvar', etiketAnahtari: 'menu.lab', simge: <Beaker className="h-4 w-4" />, yetkiler: ['lab:read'], grup: 'Kalite' },
-  { yol: '/recete', etiketAnahtari: 'menu.recete', simge: <Wine className="h-4 w-4" />, yetkiler: ['recipe:read'], grup: 'Kalite' },
-  { yol: '/fici', etiketAnahtari: 'menu.fici', simge: <Package className="h-4 w-4" />, yetkiler: ['barrel:read'], grup: 'Üretim' },
-  { yol: '/siseleme', etiketAnahtari: 'menu.siseleme', simge: <Wine className="h-4 w-4" />, yetkiler: ['bottling:read'], grup: 'Üretim' },
-  { yol: '/stok', etiketAnahtari: 'menu.stok', simge: <Boxes className="h-4 w-4" />, yetkiler: ['inventory:read'], grup: 'Lojistik' },
-  { yol: '/bakim', etiketAnahtari: 'menu.bakim', simge: <Wrench className="h-4 w-4" />, yetkiler: ['maintenance:read'], grup: 'Lojistik' },
-  { yol: '/raporlar', etiketAnahtari: 'menu.rapor', simge: <BarChart3 className="h-4 w-4" />, yetkiler: ['report:read', 'cost:read'], grup: 'Analiz' },
-  { yol: '/istatistikler', etiketAnahtari: 'menu.istatistik', simge: <TrendingUp className="h-4 w-4" />, yetkiler: ['harvest:read', 'lot:read', 'fermentation:read', 'lab:read', 'bottling:read', 'barrel:read', 'inventory:read', 'maintenance:read'], grup: 'Analiz' },
-  { yol: '/yapay-zeka', etiketAnahtari: 'menu.ai', simge: <Sparkles className="h-4 w-4" />, yetkiler: ['ai:use'], grup: 'Yapay Zekâ' },
-  { yol: '/ai-terminal', etiketAnahtari: 'menu.terminal', simge: <Terminal className="h-4 w-4" />, yetkiler: ['ai:terminal'], grup: 'Yapay Zekâ' },
-  { yol: '/denetim', etiketAnahtari: 'menu.denetim', simge: <ScrollText className="h-4 w-4" />, yetkiler: ['audit:read'], grup: 'Sistem' },
-  { yol: '/kullanicilar', etiketAnahtari: 'menu.kullanici', simge: <Users className="h-4 w-4" />, yetkiler: ['user:read'], grup: 'Sistem' },
-  { yol: '/egitim', etiketAnahtari: 'menu.egitim', simge: <GraduationCap className="h-4 w-4" />, yetkiler: [], grup: 'Sistem' },
-  { yol: '/yedekleme', etiketAnahtari: 'menu.yedekleme', simge: <HardDrive className="h-4 w-4" />, yetkiler: ['backup:manage'], grup: 'Sistem' },
-  { yol: '/ayarlar', etiketAnahtari: 'menu.ayarlar', simge: <Settings className="h-4 w-4" />, yetkiler: ['settings:read', 'ai:configure'], grup: 'Sistem' },
+  { yol: '/', etiketAnahtari: 'menu.pano', simge: <LayoutDashboard className="h-4 w-4" />, yetkiler: ['lot:read'], grup: 'grup.genel' },
+  { yol: '/bag', etiketAnahtari: 'menu.bag', simge: <Grape className="h-4 w-4" />, yetkiler: ['vineyard:read', 'harvest:read'], grup: 'grup.uretim' },
+  { yol: '/partiler', etiketAnahtari: 'menu.parti', simge: <ListChecks className="h-4 w-4" />, yetkiler: ['lot:read'], grup: 'grup.uretim' },
+  { yol: '/tanklar', etiketAnahtari: 'menu.tank', simge: <Cylinder className="h-4 w-4" />, yetkiler: ['tank:read'], grup: 'grup.uretim' },
+  { yol: '/fermantasyon', etiketAnahtari: 'menu.fermantasyon', simge: <Activity className="h-4 w-4" />, yetkiler: ['fermentation:read'], grup: 'grup.uretim' },
+  { yol: '/laboratuvar', etiketAnahtari: 'menu.lab', simge: <Beaker className="h-4 w-4" />, yetkiler: ['lab:read'], grup: 'grup.kalite' },
+  { yol: '/recete', etiketAnahtari: 'menu.recete', simge: <Wine className="h-4 w-4" />, yetkiler: ['recipe:read'], grup: 'grup.kalite' },
+  { yol: '/fici', etiketAnahtari: 'menu.fici', simge: <Package className="h-4 w-4" />, yetkiler: ['barrel:read'], grup: 'grup.uretim' },
+  { yol: '/siseleme', etiketAnahtari: 'menu.siseleme', simge: <Wine className="h-4 w-4" />, yetkiler: ['bottling:read'], grup: 'grup.uretim' },
+  { yol: '/stok', etiketAnahtari: 'menu.stok', simge: <Boxes className="h-4 w-4" />, yetkiler: ['inventory:read'], grup: 'grup.lojistik' },
+  { yol: '/bakim', etiketAnahtari: 'menu.bakim', simge: <Wrench className="h-4 w-4" />, yetkiler: ['maintenance:read'], grup: 'grup.lojistik' },
+  { yol: '/raporlar', etiketAnahtari: 'menu.rapor', simge: <BarChart3 className="h-4 w-4" />, yetkiler: ['report:read', 'cost:read'], grup: 'grup.analiz' },
+  { yol: '/istatistikler', etiketAnahtari: 'menu.istatistik', simge: <TrendingUp className="h-4 w-4" />, yetkiler: ['harvest:read', 'lot:read', 'fermentation:read', 'lab:read', 'bottling:read', 'barrel:read', 'inventory:read', 'maintenance:read'], grup: 'grup.analiz' },
+  { yol: '/yapay-zeka', etiketAnahtari: 'menu.ai', simge: <Sparkles className="h-4 w-4" />, yetkiler: ['ai:use'], grup: 'grup.ai' },
+  { yol: '/ai-terminal', etiketAnahtari: 'menu.terminal', simge: <Terminal className="h-4 w-4" />, yetkiler: ['ai:terminal'], grup: 'grup.ai' },
+  { yol: '/denetim', etiketAnahtari: 'menu.denetim', simge: <ScrollText className="h-4 w-4" />, yetkiler: ['audit:read'], grup: 'grup.sistem' },
+  { yol: '/kullanicilar', etiketAnahtari: 'menu.kullanici', simge: <Users className="h-4 w-4" />, yetkiler: ['user:read'], grup: 'grup.sistem' },
+  { yol: '/egitim', etiketAnahtari: 'menu.egitim', simge: <GraduationCap className="h-4 w-4" />, yetkiler: [], grup: 'grup.sistem' },
+  { yol: '/yedekleme', etiketAnahtari: 'menu.yedekleme', simge: <HardDrive className="h-4 w-4" />, yetkiler: ['backup:manage'], grup: 'grup.sistem' },
+  { yol: '/ayarlar', etiketAnahtari: 'menu.ayarlar', simge: <Settings className="h-4 w-4" />, yetkiler: ['settings:read', 'ai:configure'], grup: 'grup.sistem' },
 ]
 
 export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSayisi?: number }) {
@@ -107,7 +107,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
                   className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--metin-2)' }}
                 >
-                  {grup}
+                  {t(grup)}
                 </p>
               )}
               {gorunur
@@ -171,7 +171,7 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
             className="girdi w-auto py-1 text-xs"
             value={dil}
             onChange={(e) => dilAyarla(e.target.value as 'tr' | 'en')}
-            aria-label="Dil"
+            aria-label={t('kabuk.dil')}
           >
             <option value="tr">Türkçe</option>
             <option value="en">English</option>
@@ -200,8 +200,8 @@ export function Kabuk({ children, uyariSayisi }: { children: ReactNode; uyariSay
                 navigate('/giris')
               }}
               className="rounded p-1.5 hover:bg-[var(--yuzey-3)]"
-              aria-label="Oturumu kapat"
-              title="Oturumu kapat"
+              aria-label={t('kabuk.cikis')}
+              title={t('kabuk.cikis')}
             >
               <LogOut className="h-4 w-4" />
             </button>

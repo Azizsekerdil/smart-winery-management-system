@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { Alan, HataKutusu, Kip, Rozet, SayfaBasligi } from '@/components/Ortak'
 import { Tablo } from '@/components/Tablo'
 import { api, hataMesaji } from '@/lib/api'
-import { ASAMA_ETIKET, etiket, sayi } from '@/lib/bicim'
+import { asamaEtiketleri, etiket, sayi } from '@/lib/bicim'
 import { useListe, useSecenekler } from '@/lib/hooks'
 import { useCeviri } from '@/lib/i18n'
 import { useOturum } from '@/lib/store'
@@ -109,7 +109,7 @@ export default function Partiler() {
           { anahtar: 'vintage_year', baslik: t('partiler.tablo.rekolte'), sagaYasli: true, genislik: '80px' },
           { anahtar: 'wine_type', baslik: t('partiler.tablo.tip'), hucre: (r) => etiket(r.wine_type) },
           { anahtar: 'variety_name', baslik: t('partiler.tablo.cesit'), gizleKucuk: true, hucre: (r) => r.variety_name ?? '—' },
-          { anahtar: 'stage', baslik: t('partiler.tablo.asama'), hucre: (r) => <Rozet>{ASAMA_ETIKET[r.stage] ?? r.stage}</Rozet> },
+          { anahtar: 'stage', baslik: t('partiler.tablo.asama'), hucre: (r) => <Rozet>{asamaEtiketleri()[r.stage] ?? r.stage}</Rozet> },
           {
             anahtar: 'status',
             baslik: t('partiler.tablo.durum'),
@@ -149,7 +149,7 @@ export default function Partiler() {
             aria-label={t('partiler.filtre.arialabel')}
           >
             <option value="">{t('partiler.filtre.tumasamalar')}</option>
-            {Object.entries(ASAMA_ETIKET).map(([k, v]) => (
+            {Object.entries(asamaEtiketleri()).map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>

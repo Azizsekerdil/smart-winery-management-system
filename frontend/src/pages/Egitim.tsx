@@ -76,8 +76,10 @@ export default function Egitim() {
     [sadeceRolum, roller],
   )
 
-  const tamamlanan = MODULLER.filter((m) => durum.get(m.kod)?.passed).length
-  const oran = MODULLER.length ? Math.round((100 * tamamlanan) / MODULLER.length) : 0
+  // İlerleme sayacı GÖRÜNEN listeyi izler: kullanıcı 10 kart görürken sayacın
+  // 12 demesi kafa karıştırır.
+  const tamamlanan = listelenen.filter((m) => durum.get(m.kod)?.passed).length
+  const oran = listelenen.length ? Math.round((100 * tamamlanan) / listelenen.length) : 0
 
   if (acik) {
     return (
@@ -129,7 +131,7 @@ export default function Egitim() {
               {t('egitim.genelilerleme')}
             </p>
             <p className="mt-1 text-xl font-semibold">
-              {tamamlanan} / {MODULLER.length}
+              {tamamlanan} / {listelenen.length}
             </p>
           </div>
           <div className="flex items-center gap-2">

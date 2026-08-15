@@ -11,15 +11,15 @@
 | Kalite kapısı | Kapsam | Sonuç |
 |---|---|---|
 | **Ruff** (kod kalitesi + bandit güvenlik) | `backend/`, `tests/`, `scripts/` | ✅ **All checks passed** |
-| **mypy** (statik tip denetimi) | 75 kaynak dosya | ✅ **Success: no issues found** |
-| **pytest** (backend) | 439 test | ✅ **439 geçti / 0 başarısız** |
+| **mypy** (statik tip denetimi) | 84 kaynak dosya | ✅ **Success: no issues found** |
+| **pytest** (backend) | 494 test | ✅ **494 geçti / 0 başarısız** |
 | **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,0 dk) |
 | **TypeScript** (frontend + E2E) | `tsc -b`, `strict` kip | ✅ **Hata yok** |
 | **Vite production build** | Frontend paketleme | ✅ **Başarılı** |
 | **PyInstaller masaüstü paketi** | `Saraphane.exe` (76 MB) | ✅ **Üretildi ve çalıştırıldı** |
 | **MSI kurulum paketi** | `Saraphane-0.1.0-x64.msi` (36,6 MB) | ✅ **Üretildi ve içeriği doğrulandı** |
 | **Kod imzalama hattı** | signtool + RFC 3161 | ✅ **Geçici sertifikayla uçtan uca sınandı** |
-| **Alembic migration** | 48 tablo | ✅ **Üretildi ve uygulandı** (`0001_ilk_sema`) |
+| **Alembic migration** | 50 tablo | ✅ **Üretildi ve uygulandı** (`0001_ilk_sema` → `560ad4aebe38`) |
 
 Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 
@@ -43,8 +43,6 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 
 ## Test dağılımı
 
-| Dosya | Test | Kapsam |
-|---|---|---|
 ### Backend (pytest)
 
 | Dosya | Test | Kapsam |
@@ -61,6 +59,10 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 | `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
 | `test_istatistik.py` | 34 | İstatistik uçları ve yetki ayrımı |
 | `test_yedekleme.py` | 32 | Yedekleme, yol kaçışı, yetki |
+| `test_dil.py` | 20 | Accept-Language ve iki dilli etiketler |
+| `test_egitim.py` | 15 | Eğitim ilerlemesi ve izolasyon |
+| `test_egitim_icerik.py` | 12 | Eğitim içeriğinin bütünlüğü |
+| `test_ceviri_butunlugu.py` | 7 | Sözlük anahtar kümesi eşitliği |
 | `test_msi_paketi.py` | 20 | MSI/imzalama yapılandırması |
 | `test_ilk_kurulum.py` | 10 | İlk açılışta yönetici hesabı |
 | `test_betikler.py` | 19 | PowerShell betik kodlaması (BOM / mojibake) |
@@ -70,7 +72,7 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 | `test_sema_yukseltme.py` | 8 | Sürüm yükseltmesinde şema ve veri |
 | `test_ai_reasoning.py` | 5 | Akıl yürütme modeli token bütçesi |
 | `test_route_ordering.py` | 2 | Rota gölgelenmesi (150 uç tarama) |
-| **Toplam** | **358** | |
+| **Toplam** | **494** | |
 
 ### Uçtan uca (Playwright · Chromium 1440×900 · tr-TR)
 

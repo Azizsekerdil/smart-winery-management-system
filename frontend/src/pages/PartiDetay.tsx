@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Grafik } from '@/components/Grafik'
 import { Bos, HataKutusu, Kart, Rozet, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api, hataMesaji } from '@/lib/api'
-import { ASAMA_ETIKET, etiket, para, sayi, tarihSaat, yuzde } from '@/lib/bicim'
+import { asamaEtiketleri, etiket, para, sayi, tarihSaat, yuzde } from '@/lib/bicim'
 import { useCeviri } from '@/lib/i18n'
 
 interface Dugum {
@@ -171,7 +171,7 @@ export default function PartiDetay() {
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         {[
-          { ad: t('partidetay.ozet.asama'), deger: ASAMA_ETIKET[p.stage] ?? p.stage },
+          { ad: t('partidetay.ozet.asama'), deger: asamaEtiketleri()[p.stage] ?? p.stage },
           { ad: t('partidetay.ozet.durum'), deger: etiket(p.status) },
           { ad: t('partidetay.ozet.hacim'), deger: `${sayi(p.volume_l, 0)} L` },
           { ad: t('partidetay.ozet.tank'), deger: p.tank_code ?? '—' },

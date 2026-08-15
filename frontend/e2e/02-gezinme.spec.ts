@@ -87,13 +87,20 @@ test.describe('Gezinme', () => {
   test('dil İngilizceye çevrilebilir', async ({ page }) => {
     await girisYap(page, 'admin')
 
-    await page.getByLabel('Dil').selectOption('en')
+    // Seçicinin kendisi de çevrildiği için etiketle değil konumla bulunur:
+    // İngilizceye geçtikten sonra `aria-label` "Language" olur.
+    const dilSecici = page.locator('header select')
+
+    await dilSecici.selectOption('en')
     await expect(
       page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }),
     ).toBeVisible()
 
+    // Menü grup başlıkları da çevrilmeli (yalnızca bağlantı adları değil)
+    await expect(page.getByRole('navigation').getByText('Production')).toBeVisible()
+
     // Türkçeye geri dön ki sonraki testler etkilenmesin
-    await page.getByLabel('Dil').selectOption('tr')
+    await dilSecici.selectOption('tr')
     await expect(
       page.getByRole('navigation').getByRole('link', { name: 'Kontrol Paneli', exact: true }),
     ).toBeVisible()

@@ -368,9 +368,9 @@ async def dashboard(
             .group_by(Lot.stage)
         )
     ).all()
-    lot_stage_distribution = [
-        SeriesPoint(label=STAGE_LABELS.get(s, s), value=float(c)) for s, c in stage_rows
-    ]
+    # HAM asama kodu gonderilir; ceviri istemcide yapilir. Sunucu Turkce etiket
+    # gonderseydi Ingilizce arayuz bu etiketi geri ceviremezdi.
+    lot_stage_distribution = [SeriesPoint(label=s, value=float(c)) for s, c in stage_rows]
 
     # ---------------------------------------------------------------- KPI'lar
     total_volume = (

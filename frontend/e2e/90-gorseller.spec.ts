@@ -121,6 +121,34 @@ test.describe('Belge görselleri', () => {
     await page.screenshot({ path: `${KLASOR}/yedekleme.png`, fullPage: true })
   })
 
+  test('eğitim modülleri', async ({ page }) => {
+    await girisYap(page, 'enolog')
+    await page.goto('/egitim')
+    await sayfaHazir(page)
+    await page.screenshot({ path: `${KLASOR}/egitim.png`, fullPage: true })
+  })
+
+  test('eğitim modül içeriği', async ({ page }) => {
+    await girisYap(page, 'enolog')
+    await page.goto('/egitim')
+    // İlk modül kartını aç
+    await page.locator('button.kart').first().click()
+    await sayfaHazir(page)
+    await page.screenshot({ path: `${KLASOR}/egitim-modul.png`, fullPage: true })
+  })
+
+  test('ingilizce arayüz', async ({ page }) => {
+    await girisYap(page, 'admin')
+    await page.getByLabel('Dil').selectOption('en')
+    await expect(
+      page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }),
+    ).toBeVisible()
+    await sayfaHazir(page)
+    await page.screenshot({ path: `${KLASOR}/ingilizce.png`, fullPage: true })
+    // Sonraki görseller Türkçe olsun
+    await page.getByLabel('Language').selectOption('tr')
+  })
+
   test('giriş ekranı (aydınlık tema)', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Giriş yap' })).toBeVisible()

@@ -17,7 +17,7 @@ import { Link } from 'react-router-dom'
 import { Grafik } from '@/components/Grafik'
 import { Bos, HataKutusu, Ilerleme, Kart, Rozet, SayfaBasligi, Yukleniyor } from '@/components/Ortak'
 import { api, hataMesaji } from '@/lib/api'
-import { goreliZaman, sayi, tarih, yuzde } from '@/lib/bicim'
+import { asamaEtiketleri, goreliZaman, sayi, tarih, yuzde } from '@/lib/bicim'
 import { useCeviri } from '@/lib/i18n'
 
 interface Kpi {
@@ -89,6 +89,11 @@ const SIMGELER: Record<string, ReactNode> = {
 }
 
 function KpiKart({ kpi }: { kpi: Kpi }) {
+  const t = useCeviri()
+  // Sunucu Türkçe bir `label` da gönderir; çeviri anahtarı `key` üzerinden
+  // çözülür ve karşılığı yoksa sunucunun etiketine düşülür. Böylece yeni bir
+  // gösterge eklendiğinde arayüz bozulmaz, yalnızca çevirisiz görünür.
+  const etiket = kpi.key ? t(`kpi.${kpi.key}`) : kpi.label
   const vurgu =
     kpi.severity === 'kritik'
       ? 'border-red-500/40'
@@ -99,7 +104,7 @@ function KpiKart({ kpi }: { kpi: Kpi }) {
     <div className={clsx('kart p-4', vurgu)}>
       <div className="flex items-start justify-between gap-2">
         <p className="text-xs" style={{ color: 'var(--metin-2)' }}>
-          {kpi.label}
+          {etiket === `kpi.${kpi.key}` ? kpi.label : etiket}
         </p>
         <span style={{ color: 'var(--vurgu)' }}>{SIMGELER[kpi.icon ?? ''] ?? null}</span>
       </div>
@@ -322,7 +327,8 @@ export default function Pano() {
                   itemStyle: { borderRadius: 6, borderWidth: 2 },
                   label: { show: false },
                   data: data.lot_stage_distribution.map((p) => ({
-                    name: p.label,
+                    // Sunucu ham aşama kodu gönderir; çeviri burada yapılır.
+                    name: asamaEtiketleri()[p.label] ?? p.label,
                     value: p.value,
                   })),
                 },

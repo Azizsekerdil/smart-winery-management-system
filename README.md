@@ -452,6 +452,30 @@ sonuç sunucuda saklanır.
 - İçerik uygulamayla birlikte gelir (çevrimdışı çalışır), her modül **Türkçe ve
   İngilizce**
 
+**12 modül · 73 adım · 36 soru** — üzüm kabulünden yapay zekâ merkezine kadar
+tüm zincir:
+
+| Modül | Süre |
+|---|---|
+| Sisteme Giriş, Arayüz ve Rolünüz | 8 dk |
+| Üzüm Kabulü ve Parti Oluşturma | 14 dk |
+| Tank Yönetimi ve Transferler | 10 dk |
+| Fermantasyon Takibi ve Ölçüm Girişi | 12 dk |
+| Laboratuvar Analizi ve Onay Akışı | 12 dk |
+| Reçete, Kupaj ve Onay | 12 dk |
+| Fıçı ve Mahzen Yönetimi | 10 dk |
+| Şişeleme ve Paketleme | 12 dk |
+| Stok, Satın Alma ve Sevkiyat | 12 dk |
+| Bakım, Temizlik ve CIP Kayıtları | 10 dk |
+| Raporlar, İstatistikler ve Yedekleme | 12 dk |
+| Yapay Zekâ Merkezi ve Güvenli Kullanım | 12 dk |
+
+![Eğitim modülleri](docs/screenshots/egitim.png)
+
+Modül içeriği adım adım ilerler ve ilgili ekrana doğrudan bağlantı verir:
+
+![Eğitim modülü](docs/screenshots/egitim-modul.png)
+
 ---
 
 ## Yedekleme
@@ -586,6 +610,10 @@ API anahtarları şifrelenerek saklanır ve arayüzde yalnızca maskeli gösteri
 Aşağıdaki görselde maskeli değerler ayrıca yer tutucuyla değiştirilmiştir.
 
 ![Ayarlar](docs/screenshots/ayarlar.png)
+
+### İngilizce arayüz
+
+![English interface](docs/screenshots/ingilizce.png)
 
 ### Giriş
 
