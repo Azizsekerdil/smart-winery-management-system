@@ -265,25 +265,44 @@ class OpenAICompatProvider(AIProvider):
         usage = body.get("usage") or {}
         ayrinti = usage.get("completion_tokens_details") or {}
         reasoning_tok = int(ayrinti.get("reasoning_tokens") or 0)
+        reasoning_metin = (message.get("reasoning_content") or "").strip()
         finish = choices[0].get("finish_reason")
 
-        # Akil yurutme (reasoning) modelleri once dusunce uretir; token butcesi
-        # bu asamada tukenirse `content` BOS doner. Sessizce bos yanit dondurmek
-        # yerine kullaniciya ne yapmasi gerektigini soyleriz.
-        if not content.strip():
-            if reasoning_tok > 0 and finish == "length":
+        # --- Akil yurutme (reasoning) modelleri -----------------------------
+        # Bu modeller once "dusunur", sonra gorunur yaniti uretir. Token butcesi
+        # dusunme asamasinda tukenirse iki farkli bozuk durum olusur:
+        #   a) LM Studio  : `content` BOS kalir
+        #   b) NVIDIA NIM : kesilen dusunce metni `content` alanina da YAZILIR
+        # (b) durumunda kullaniciya modelin dusunce zinciri (ve dolayli olarak
+        # sistem yonergesi) gosterilmis olur. Ikisi de sessizce gecilmemelidir.
+        butce_bitti = finish == "length"
+        dusunce_sizdi = bool(
+            butce_bitti
+            and reasoning_metin
+            and content.strip()
+            and (
+                content.strip() == reasoning_metin
+                or reasoning_metin.startswith(content.strip())
+                or content.strip().startswith(reasoning_metin)
+            )
+        )
+
+        if not content.strip() or dusunce_sizdi:
+            if (reasoning_tok > 0 or reasoning_metin) and butce_bitti:
                 raise ProviderError(
                     f"{self.display_name}: '{use_model}' bir akıl yürütme modelidir ve "
-                    f"token bütçesinin tamamını ({reasoning_tok} belirteç) düşünme "
-                    "aşamasında harcadı. Yanıt uzunluğu sınırını artırın "
-                    "(önerilen: en az 1500) veya daha küçük bir model seçin.",
+                    "token bütçesi düşünme aşamasında tükendi; görünür yanıt "
+                    "üretilemedi. Yanıt uzunluğu sınırını artırın "
+                    "(akıl yürütme modelleri için en az 1500 önerilir) veya "
+                    "düşünme yapmayan daha küçük bir model seçin.",
                     kind="token_yetersiz",
                 )
-            raise ProviderError(
-                f"{self.display_name}: model boş yanıt döndürdü "
-                f"(bitiş nedeni: {finish or 'bilinmiyor'}).",
-                kind="bos_yanit",
-            )
+            if not content.strip():
+                raise ProviderError(
+                    f"{self.display_name}: model boş yanıt döndürdü "
+                    f"(bitiş nedeni: {finish or 'bilinmiyor'}).",
+                    kind="bos_yanit",
+                )
 
         in_tok = int(usage.get("prompt_tokens") or 0) or sum(
             approx_tokens(m.content) for m in messages

@@ -58,7 +58,9 @@ $sonuc['pytest'] = $LASTEXITCODE -eq 0
 if (-not $Hizli -and (Test-Path (Join-Path $KOK 'frontend\node_modules'))) {
     Baslik '4 · TypeScript (frontend tip denetimi)'
     Push-Location (Join-Path $KOK 'frontend')
-    & npx tsc --noEmit -p tsconfig.app.json
+    # `-b` tüm projeleri denetler: uygulama, Vite yapılandırması ve E2E testleri.
+    # Yalnızca `tsconfig.app.json` kullanılırsa E2E dosyaları sessizce atlanır.
+    & npx tsc -b
     $sonuc['TypeScript'] = $LASTEXITCODE -eq 0
     Pop-Location
 }

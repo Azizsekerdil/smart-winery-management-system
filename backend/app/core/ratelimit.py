@@ -48,20 +48,32 @@ class SlidingWindowLimiter:
 limiter = SlidingWindowLimiter()
 
 
+# Katı sınır YALNIZCA kimlik bilgisi doğrulayan uç noktalara uygulanır.
+# `/auth/me` gibi okuma uç noktaları her sayfa yüklemesinde çağrıldığı için
+# buraya DAHIL EDILMEZ; aksi hâlde sayfayı birkaç kez yenileyen normal bir
+# kullanıcı kaba kuvvet koruması tarafından engellenirdi.
+_KIMLIK_UC_NOKTALARI = ("/auth/login", "/auth/refresh", "/auth/change-password")
+
+
 def _limit_for(path: str) -> int:
-    if path.startswith(f"{settings.API_V1_PREFIX}/auth"):
+    onek = settings.API_V1_PREFIX
+    if any(path.startswith(f"{onek}{uc}") for uc in _KIMLIK_UC_NOKTALARI):
         return settings.RATE_LIMIT_AUTH_PER_MINUTE
-    if path.startswith(f"{settings.API_V1_PREFIX}/ai") or path.startswith(
-        f"{settings.API_V1_PREFIX}/terminal"
-    ):
+    if path.startswith((f"{onek}/ai", f"{onek}/terminal")):
         return settings.RATE_LIMIT_AI_PER_MINUTE
     return settings.RATE_LIMIT_DEFAULT_PER_MINUTE
 
 
 def _client_key(request: Request) -> str:
+    """Sayaç anahtarı: istemci IP'si + uç nokta grubu.
+
+    Grup, yolun ilk dört parçasıdır (`/api/v1/<modül>`); böylece bir modülün
+    yoğun kullanımı diğerini etkilemez.
+    """
     fwd = request.headers.get("x-forwarded-for")
     ip = fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?")
-    return f"{ip}:{request.url.path.split('/')[:5]}"
+    grup = "/".join(request.url.path.split("/")[:4])
+    return f"{ip}|{grup}|{_limit_for(request.url.path)}"
 
 
 class RateLimitMiddleware(BaseHTTPMiddleware):

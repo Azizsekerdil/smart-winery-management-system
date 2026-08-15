@@ -88,8 +88,21 @@ BLOCKED_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)\.env\b"), "Gizli anahtar dosyasına erişim"),
     (re.compile(r"(?i)\bid_rsa\b|\.ssh\b|credentials?\.json|\.pem\b"), "Kimlik bilgisi dosyası"),
     (re.compile(r"(?i)%USERPROFILE%|\$env:USERPROFILE|\$HOME\b"), "Kullanıcı profili erişimi"),
-    (re.compile(r"(?i)C:\\(Windows|Program Files|Users)\b"), "Sistem dizini erişimi"),
+    # Windows her iki ayraci da kabul eder; yalnizca ters bolu aramak
+    # "C:/Windows/..." yazimiyla atlatilabilirdi.
+    (re.compile(r"(?i)[a-z]:[\\/](Windows|Program Files( \(x86\))?|Users)\b"), "Sistem dizini erişimi"),
 )
+
+# Satir ici kod calistirma: izin listesini tamamen anlamsiz kilar, cunku
+# yorumlayiciya verilen kod hicbir kaliba takilmadan istedigi dosyayi acabilir
+# (or. `python -c "open('C:/Windows/Temp/x','w')"`). Kod, dosyaya yazilip
+# calistirilmalidir; boylece degisiklik diff'te gorunur ve incelenebilir.
+INLINE_CODE_FLAGS: dict[str, frozenset[str]] = {
+    "python": frozenset({"-c", "-"}),
+    "python.exe": frozenset({"-c", "-"}),
+    "py": frozenset({"-c", "-"}),
+    "node": frozenset({"-e", "--eval", "-p", "--print", "-"}),
+}
 
 # Kabuk zincirleme / yonlendirme: izin listesini atlatmayi engeller
 SHELL_METACHARACTERS: tuple[str, ...] = ("&&", "||", ";", "|", ">", "<", "`", "$(", "&")
@@ -101,6 +114,9 @@ ELEVATED_RISK_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)\b(pip|npm)\s+install\b"), "Bağımlılık kurulumu yapılacak"),
     (re.compile(r"(?i)\balembic\s+upgrade\b"), "Veritabanı şeması değişecek"),
     (re.compile(r"(?i)\bgit\s+merge\b|\bgit\s+cherry-pick\b"), "Dal birleştirme"),
+    # npx, yerelde kurulu olmayan bir paketi kayit defterinden indirip
+    # calistirabilir; bu nedenle her zaman acik onay ister.
+    (re.compile(r"(?i)^\s*npx\b"), "npx uzak paket indirip çalıştırabilir"),
 )
 
 
@@ -258,6 +274,24 @@ def check_command(command: str) -> CommandVerdict:
         )
 
     sub = tokens[1].lower().strip('"') if len(tokens) > 1 else ""
+
+    # Satir ici kod, izin listesini ve yol hapsini birlikte atlatir.
+    yasak_bayraklar = INLINE_CODE_FLAGS.get(exe)
+    if yasak_bayraklar:
+        for ham in tokens[1:]:
+            bayrak = ham.strip('"').strip("'").lower()
+            # `-cimport os` gibi bitisik yazimlar da yakalanmali
+            if bayrak in yasak_bayraklar or any(
+                bayrak.startswith(b) and b != "-" for b in yasak_bayraklar
+            ):
+                return CommandVerdict(
+                    command, False, "engellendi",
+                    f"'{exe} {bayrak}' engellendi: satır içi kod çalıştırma, izin "
+                    "listesini ve çalışma alanı sınırını atlatabilir. Kodu çalışma "
+                    "alanı içinde bir dosyaya yazıp o dosyayı çalıştırın; böylece "
+                    "değişiklik diff ekranında incelenebilir.",
+                    matched_rule="satir_ici_kod",
+                )
 
     if exe == "git":
         if sub in GIT_BLOCKED_SUBCOMMANDS:

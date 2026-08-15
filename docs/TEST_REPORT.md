@@ -12,7 +12,8 @@
 |---|---|---|
 | **Ruff** (kod kalitesi + bandit güvenlik) | `backend/`, `tests/`, `scripts/` | ✅ **All checks passed** |
 | **mypy** (statik tip denetimi) | 75 kaynak dosya | ✅ **Success: no issues found** |
-| **pytest** (backend) | 225 test | ✅ **225 geçti / 0 başarısız** |
+| **pytest** (backend) | 270 test | ✅ **270 geçti / 0 başarısız** |
+| **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,0 dk) |
 | **TypeScript** (frontend) | 30 dosya, `strict` kip | ✅ **Hata yok** |
 | **Vite production build** | Frontend paketleme | ✅ **Başarılı** (2543 modül) |
 | **Alembic migration** | 48 tablo | ✅ **Üretildi ve uygulandı** (`0001_ilk_sema`) |
@@ -41,15 +42,37 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 
 | Dosya | Test | Kapsam |
 |---|---|---|
+### Backend (pytest)
+
+| Dosya | Test | Kapsam |
+|---|---|---|
 | `test_sandbox.py` | 66 | AI terminali güvenlik sınırları |
+| `test_ai_providers.py` | 35 | Sağlayıcı soyutlaması, hata toleransı |
+| `test_reports_exports.py` | 29 | Maliyet, raporlar, dışa aktarma |
 | `test_winery_flow.py` | 25 | Uçtan uca şaraphane iş akışı |
-| `test_ai_providers.py` | 27 | Sağlayıcı soyutlaması, hata toleransı |
+| `test_sandbox_kacis.py` | 23 | Kapatılan sandbox kaçış yolları |
 | `test_security_masking.py` | 23 | Gizli bilgi maskeleme ve şifreleme |
-| `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
-| `test_permissions.py` | 18 | Rol tabanlı yetkilendirme |
-| `test_reports_exports.py` | 26 | Maliyet, raporlar, dışa aktarma |
+| `test_permissions.py` | 17 | Rol tabanlı yetkilendirme |
 | `test_auth.py` | 16 | Kimlik doğrulama ve oturum |
-| **Toplam** | **225** | |
+| `test_ratelimit.py` | 15 | Hız sınırı kapsamlandırması |
+| `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
+| `test_ai_reasoning.py` | 5 | Akıl yürütme modeli token bütçesi |
+| `test_route_ordering.py` | 2 | Rota gölgelenmesi (150 uç tarama) |
+| **Toplam** | **270** | |
+
+### Uçtan uca (Playwright · Chromium 1440×900 · tr-TR)
+
+| Dosya | Test | Kapsam |
+|---|---|---|
+| `01-kimlik.spec.ts` | 6 | Giriş, hatalı parola, çıkış, oturum kalıcılığı |
+| `02-gezinme.spec.ts` | 5 | 17 ekranın açılması, tema, dil, 404 |
+| `03-yetki.spec.ts` | 7 | Rol tabanlı erişim (menü **ve** doğrudan adres) |
+| `04-izlenebilirlik.spec.ts` | 5 | Parti zinciri, çizge, işlem geçmişi |
+| `05-yapay-zeka.spec.ts` | 19 | Harici paylaşım onayı, komut politikası, maskeleme |
+| **Toplam** | **42** | |
+
+E2E testleri ücretli model çağrısı yapmaz; yapay zekâ tarafında yalnızca yerel sayısal
+analizler, veri kapsamı önizlemesi ve komut denetimi sınanır.
 
 ---
 
@@ -218,14 +241,38 @@ Bu testler yalnızca doğrulama yapmadı; **10 gerçek hata buldu** ve hepsi dü
 Ayrıca `%USERPROFILE%` gibi ortam değişkeni içeren yolların sandbox kontrolünde
 gözden kaçtığı fark edildi ve **derinlemesine savunma** olarak reddedilmesi eklendi.
 
+### Uçtan uca testlerin ortaya çıkardığı hatalar
+
+Playwright paketi eklendiğinde **5 hata daha** bulundu ve düzeltildi. Üçü güvenlik
+etkili olduğu için ayrıca gerileme testi yazıldı.
+
+| # | Hata | Kök neden | Düzeltme | Gerileme testi |
+|---|---|---|---|---|
+| 11 | `GET /maintenance/due` **422** dönüyor, "Yaklaşan bakımlar" listesi hep boş | CRUD router'ı `/{item_id}` rotasını `/due`'dan **önce** kaydediyor; `"due"` tamsayıya çevrilmeye çalışılıyor | `ops.py` içinde `maint_extra` router'ı CRUD'dan önce kaydedildi | `test_route_ordering.py` — 150 ucun tamamını tarar |
+| 12 | Sayfayı dakikada 10 kez yenileyen kullanıcı **API'den kilitleniyor** | `/auth/me` her sayfa yüklemesinde çağrılıyor ama kaba kuvvet için ayrılmış katı `/auth` sınırına dahil | Katı sınır yalnızca `login` / `refresh` / `change-password` uçlarına uygulanır; sayaç modül bazında ayrıştırıldı | `test_ratelimit.py` (15 test) |
+| 13 | **AI terminali çalışma alanı dışına yazabiliyordu** — `python -c "open('C:/...','w')"` izin alıyordu | Satır içi kod, yol denetiminden geçmez: argüman bir "yol" gibi görünmez ama çalıştığında istediği dosyayı açar | `python -c`, `py -c`, `node -e/-p/--eval/--print` ve bitişik yazımları engellendi | `test_sandbox_kacis.py` |
+| 14 | Sistem dizini koruması `C:/Windows/...` yazımıyla **atlatılabiliyordu** | Kara liste yalnızca ters bölü (`\`) arıyordu; Windows her iki ayracı da kabul eder | Kalıp her iki ayracı da kapsayacak şekilde genelleştirildi | `test_sandbox_kacis.py` |
+| 15 | Giriş sayfasında gereksiz **401** isteği | Belirteç yokken de `/auth/me` çağrılıyordu | `beniYukle()` belirteç yoksa isteği atlar | `01-kimlik.spec.ts` konsol denetimi |
+
+Ek olarak `npx`, yerelde kurulu olmayan bir paketi indirip çalıştırabildiği için
+**yüksek risk** sınıfına alındı ve açık onay ister hâle getirildi.
+
+**Altyapı sorunu:** Playwright izleme dosyalarını Vite'ın izlediği klasöre yazıyordu;
+her dosya bir HMR yeniden yüklemesi tetikliyor ve geliştirme sunucusunu çökertiyordu.
+Çıktı dizini `frontend/.playwright/` altına taşındı ve Vite izleme dışına alındı.
+Ayrıca testler rol başına bir kez giriş yapıp oturumu yeniden kullanacak şekilde
+düzenlendi; koşu süresi **3,7 dk → 1,0 dk**'ya indi.
+
 ---
 
 ## Bilinen sınırlar
 
 | Konu | Durum |
 |---|---|
-| Frontend uçtan uca (E2E) testleri | Yok — arayüz tarayıcıda **elle** doğrulandı (giriş, pano, parti detayı, izlenebilirlik). Playwright/Cypress eklenmesi sonraki aşamaya bırakıldı |
-| Claude / NVIDIA **canlı** testleri | Yapılmadı — ücret doğurabileceği için kullanıcı onayı beklenmektedir. Sahte taşıyıcıyla protokol uyumu tam olarak test edildi |
+| Frontend uçtan uca (E2E) testleri | ✅ Var — Playwright ile 42 test, Chromium üzerinde |
+| Tarayıcı çeşitliliği | Yalnızca Chromium. Firefox/WebKit projeleri `playwright.config.ts`'e eklenebilir |
+| Claude **canlı** testi | Yapılmadı — API anahtarı tanımlı değil. Sahte taşıyıcıyla protokol uyumu tam olarak test edildi |
+| NVIDIA **canlı** testi | ✅ Yapıldı — `nemotron-3-ultra-550b-a55b`, küçük istek |
 | Yük ve başarım testi | Yapılmadı |
 | PostgreSQL üzerinde test | Yapılmadı — testler SQLite üzerinde çalışır; `asyncpg` sürücüsü kurulu ve `DATABASE_URL` ile devreye girer |
 | Kapsam (coverage) yüzdesi | Ölçülmedi; `-Kapsam` anahtarıyla üretilebilir |

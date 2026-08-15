@@ -232,7 +232,11 @@ async def test_provider(
                 ],
                 model=config.default_model or health.get("model"),
                 temperature=0.0,
-                max_tokens=16,
+                # Akıl yürütme modelleri görünür yanıttan ÖNCE düşünce üretir;
+                # çok düşük bir sınır testin "başarısız" görünmesine yol açar.
+                # 512 belirteç hem bu modeller için yeterli hem de maliyeti ihmal
+                # edilebilir düzeydedir.
+                max_tokens=512,
             )
             sample = result.content[:200]
             await record_usage(
