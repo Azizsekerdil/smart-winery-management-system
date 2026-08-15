@@ -105,24 +105,39 @@ def dosyalari_tara(dosyalar: list[str]) -> tuple[list[str], list[str]]:
     return bulgular, beklenen
 
 
-def gecmisi_tara() -> list[str]:
-    """Git geçmişindeki tüm blob içeriklerini tarar."""
+def gecmisi_tara() -> tuple[list[str], list[str]]:
+    """Git geçmişindeki değişiklikleri **dosya bağlamıyla** tarar.
+
+    Yama metnini olduğu gibi taramak, maskeleme testlerindeki sahte anahtarları
+    da yakalayıp yanlış alarm üretir. Bu yüzden `+++ b/<yol>` başlıkları izlenir
+    ve çalışma ağacıyla aynı muafiyetler uygulanır.
+    """
     bulgular: list[str] = []
+    beklenen: list[str] = []
     try:
         commitler = _git("rev-list", "--all").split()
     except subprocess.CalledProcessError:
-        return []
-    if not commitler:
-        return []
+        return [], []
 
     for commit in commitler:
         yama = _git("show", "--format=%H", "--unified=0", commit)
-        for ad, kalip in KALIPLAR:
-            for eslesme in kalip.finditer(yama):
-                if YER_TUTUCU.search(eslesme.group(0)):
-                    continue
-                bulgular.append(f"commit {commit[:8]} — {ad}")
-    return sorted(set(bulgular))
+        aktif_dosya = "(bilinmiyor)"
+        for satir in yama.splitlines():
+            if satir.startswith("+++ b/"):
+                aktif_dosya = satir[6:].strip()
+                continue
+            # Yalnızca EKLENEN satırlar denetlenir; silinenler zaten geçmişte kalır
+            if not satir.startswith("+") or satir.startswith("+++"):
+                continue
+            for ad, kalip in KALIPLAR:
+                for eslesme in kalip.finditer(satir):
+                    if aktif_dosya in BEKLENEN_DOSYALAR:
+                        beklenen.append(f"{aktif_dosya} — {ad} (test verisi)")
+                    elif YER_TUTUCU.search(eslesme.group(0)):
+                        beklenen.append(f"{aktif_dosya} — {ad} (yer tutucu)")
+                    else:
+                        bulgular.append(f"commit {commit[:8]} · {aktif_dosya} — {ad}")
+    return sorted(set(bulgular)), sorted(set(beklenen))
 
 
 def main() -> int:
@@ -169,7 +184,11 @@ def main() -> int:
 
     if argumanlar.gecmis:
         print("Git geçmişi taranıyor…")
-        gecmis_bulgulari = gecmisi_tara()
+        gecmis_bulgulari, gecmis_beklenen = gecmisi_tara()
+        if gecmis_beklenen:
+            print("  Geçmişteki beklenen eşleşmeler (yer tutucu / test verisi):")
+            for b in gecmis_beklenen:
+                print(f"    · {b}")
         if gecmis_bulgulari:
             hatali = True
             print("!!! GİT GEÇMİŞİNDE GİZLİ BİLGİ !!!")
