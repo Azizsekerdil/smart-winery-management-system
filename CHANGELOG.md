@@ -16,7 +16,19 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - `tests/test_ratelimit.py` — hız sınırı kapsamlandırması (15 test)
 - `tests/test_sandbox_kacis.py` — kapatılan sandbox kaçış yolları (23 test)
 
+- **Masaüstü uygulaması (PyWebView + PyInstaller)** — `scripts\masaustu-paketle.ps1`
+  ile kurulum gerektirmeyen `dist\Saraphane\Saraphane.exe` üretilir (~75 MB).
+  Boş port seçer, sunucuyu kendi içinde başlatır, kendi penceresinde açılır.
+- **Derlenmiş arayüzün API ile aynı kökenden sunulması** — `frontend/dist` varsa
+  FastAPI onu SPA olarak sunar (istemci rotaları `index.html`'e düşer, yol kaçışı
+  engellenir). Yoksa API salt JSON olarak çalışır.
+
 ### Düzeltildi
+- **PowerShell betikleri Windows'ta çalışmıyordu**: `kurulum.ps1`, `testler.ps1`,
+  `yedekle.ps1` ve `masaustu-paketle.ps1` UTF-8 BOM taşımadığı için Windows
+  PowerShell 5.1 bunları ANSI olarak okuyor, Türkçe karakterler bozuluyor ve
+  **ayrıştırma hatası** veriyordu — yani README'de belgelenen komutlar hiç
+  çalışmıyordu. Tüm betikler BOM ile kaydedildi (`tests/test_betikler.py` korur)
 - **`GET /maintenance/due` 422 dönüyordu** ve "Yaklaşan bakımlar" listesi hep boş
   kalıyordu: CRUD router'ı `/{item_id}` rotasını `/due`'dan önce kaydediyordu
 - **Hız sınırı normal kullanımı engelliyordu**: `/auth/me` her sayfa yüklemesinde
@@ -35,7 +47,7 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
   yer tutucuyla değiştirilir — depoya hiçbir anahtar türevi girmez
 
 ### Sonraki aşama için planlananlar
-- Masaüstü paketleme (PyWebView) ve Windows kurulum paketi
+- Windows kurulum paketi (MSI / Inno Setup) ve kod imzalama
 - E2E testlerinin Firefox/WebKit üzerinde de koşturulması
 - PostgreSQL üzerinde tam test koşusu
 - Sensör/IoT entegrasyonu için WebSocket akışı

@@ -12,10 +12,11 @@
 |---|---|---|
 | **Ruff** (kod kalitesi + bandit güvenlik) | `backend/`, `tests/`, `scripts/` | ✅ **All checks passed** |
 | **mypy** (statik tip denetimi) | 75 kaynak dosya | ✅ **Success: no issues found** |
-| **pytest** (backend) | 270 test | ✅ **270 geçti / 0 başarısız** |
-| **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,0 dk) |
-| **TypeScript** (frontend) | 30 dosya, `strict` kip | ✅ **Hata yok** |
-| **Vite production build** | Frontend paketleme | ✅ **Başarılı** (2543 modül) |
+| **pytest** (backend) | 301 test | ✅ **301 geçti / 0 başarısız** |
+| **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,1 dk) |
+| **TypeScript** (frontend + E2E) | `tsc -b`, `strict` kip | ✅ **Hata yok** |
+| **Vite production build** | Frontend paketleme | ✅ **Başarılı** |
+| **PyInstaller masaüstü paketi** | `Saraphane.exe` (75 MB) | ✅ **Üretildi ve çalıştırıldı** |
 | **Alembic migration** | 48 tablo | ✅ **Üretildi ve uygulandı** (`0001_ilk_sema`) |
 
 Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
@@ -56,9 +57,11 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 | `test_auth.py` | 16 | Kimlik doğrulama ve oturum |
 | `test_ratelimit.py` | 15 | Hız sınırı kapsamlandırması |
 | `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
+| `test_betikler.py` | 19 | PowerShell betik kodlaması (BOM / mojibake) |
+| `test_spa_sunumu.py` | 12 | Arayüzün API ile aynı kökenden sunulması |
 | `test_ai_reasoning.py` | 5 | Akıl yürütme modeli token bütçesi |
 | `test_route_ordering.py` | 2 | Rota gölgelenmesi (150 uç tarama) |
-| **Toplam** | **270** | |
+| **Toplam** | **301** | |
 
 ### Uçtan uca (Playwright · Chromium 1440×900 · tr-TR)
 
@@ -256,6 +259,18 @@ etkili olduğu için ayrıca gerileme testi yazıldı.
 
 Ek olarak `npx`, yerelde kurulu olmayan bir paketi indirip çalıştırabildiği için
 **yüksek risk** sınıfına alındı ve açık onay ister hâle getirildi.
+
+### Masaüstü paketleme sırasında bulunan hatalar
+
+| # | Hata | Kök neden | Düzeltme | Gerileme testi |
+|---|---|---|---|---|
+| 16 | **`kurulum.ps1`, `testler.ps1`, `yedekle.ps1` hiç çalışmıyordu** — ayrıştırma hatası veriyorlardı | Dosyalar UTF-8 BOM taşımıyordu; Windows PowerShell 5.1 onları sistem ANSI kod sayfasıyla okuyor, Türkçe karakterler bozulunca sözdizimi kırılıyordu. README'de belgelenen komutların tamamı etkileniyordu | Tüm `.ps1` dosyaları UTF-8 BOM ile kaydedildi | `test_betikler.py` (19 test) |
+| 17 | Paketlenmiş uygulamada **veritabanı her kapanışta kaybolurdu** | `PROJECT_ROOT` `__file__`'dan türetiliyor; PyInstaller içinde bu geçici açılım dizinini (`sys._MEIPASS`) gösterir | Donmuş çalıştırmada kök, çalıştırılabilir dosyanın yanındaki dizin kabul edilir | Paket duman testi (veri kalıcılığı doğrulandı) |
+| 18 | E2E dosyaları **hiçbir tip denetiminden geçmiyordu** | `tsconfig.app.json` yalnızca `src` klasörünü kapsıyor, kalite kapısı da yalnızca onu çalıştırıyordu | `tsconfig.e2e.json` eklendi; kalite kapısı `tsc -b` kullanıyor | Kalite kapısının kendisi |
+
+Masaüstü paketi çalıştırılarak doğrulandı: rastgele boş port seçimi, sunucunun
+kendi içinde başlaması, arayüzün `text/html` olarak sunulması, `data\` ve `logs\`
+klasörlerinin çalıştırılabilir dosyanın yanında oluşması.
 
 **Altyapı sorunu:** Playwright izleme dosyalarını Vite'ın izlediği klasöre yazıyordu;
 her dosya bir HMR yeniden yüklemesi tetikliyor ve geliştirme sunucusunu çökertiyordu.

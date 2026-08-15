@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Tüm kalite kapılarını çalıştırır: ruff, mypy, pytest ve frontend tip denetimi.
 

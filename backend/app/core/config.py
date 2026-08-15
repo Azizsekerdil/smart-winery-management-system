@@ -7,6 +7,7 @@ Kaynak kodda hicbir zaman gercek anahtar bulunmaz.
 from __future__ import annotations
 
 import secrets
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -14,8 +15,16 @@ from typing import Literal
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# D:\Wine\backend\app\core\config.py -> D:\Wine
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+if getattr(sys, "frozen", False):
+    # PyInstaller paketi: kaynaklar her calistirmada GECICI bir dizine acilir.
+    # Veritabani, gunluk ve yuklemeler oraya yazilirsa uygulama kapaninca
+    # kaybolur; bu yuzden calistirilabilir dosyanin yanindaki dizin kok kabul
+    # edilir ve veriler kalici olur.
+    PROJECT_ROOT = Path(sys.executable).resolve().parent
+else:
+    # D:\Wine\backend\app\core\config.py -> D:\Wine
+    PROJECT_ROOT = Path(__file__).resolve().parents[3]
+
 BACKEND_ROOT = PROJECT_ROOT / "backend"
 DATA_DIR = PROJECT_ROOT / "data"
 LOGS_DIR = PROJECT_ROOT / "logs"
@@ -117,6 +126,10 @@ class Settings(BaseSettings):
     AGENT_MAX_OUTPUT_BYTES: int = 256_000
     AGENT_REQUIRE_APPROVAL: bool = True
 
+    # Derlenmis arayuzun yolu. Bos birakilirsa otomatik bulunur
+    # (gelistirmede `frontend/dist`, masaustu paketinde paket ici `arayuz`).
+    FRONTEND_DIST: str = ""
+
     # ------------------------------------------------------------- kayit/log
     LOG_LEVEL: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     LOG_JSON: bool = False
@@ -167,6 +180,25 @@ class Settings(BaseSettings):
     @property
     def agent_workspace_path(self) -> Path:
         return Path(self.AGENT_WORKSPACE).resolve()
+
+    @property
+    def frontend_dist_path(self) -> Path:
+        """Derlenmis arayuzun bulundugu dizin.
+
+        Masaustu paketinde (PyInstaller) kaynaklar gecici bir dizine acilir;
+        `sys._MEIPASS` varsa oradan okunur.
+        """
+        if self.FRONTEND_DIST:
+            return Path(self.FRONTEND_DIST).resolve()
+        paket_koku = getattr(sys, "_MEIPASS", None)
+        if paket_koku:
+            return Path(paket_koku) / "arayuz"
+        return PROJECT_ROOT / "frontend" / "dist"
+
+    @property
+    def frontend_available(self) -> bool:
+        """Arayuz derlenmis mi? Degilse API salt JSON olarak calisir."""
+        return (self.frontend_dist_path / "index.html").is_file()
 
 
 @lru_cache(maxsize=1)

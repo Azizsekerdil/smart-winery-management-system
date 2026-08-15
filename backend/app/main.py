@@ -11,7 +11,8 @@ from typing import Any
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app import __version__
@@ -194,14 +195,44 @@ async def health() -> dict:
     }
 
 
-@app.get("/", tags=["Sistem"], summary="Kök")
-async def root() -> dict:
-    return {
-        "mesaj": f"{settings.APP_NAME} API çalışıyor.",
-        "surum": __version__,
-        "dokumantasyon": "/docs",
-        "api": settings.API_V1_PREFIX,
-    }
-
-
 app.include_router(api_router, prefix=settings.API_V1_PREFIX)
+
+
+# --------------------------------------------------------------------- arayüz
+# Derlenmiş arayüz varsa (masaüstü paketi veya `npm run build` sonrası) aynı
+# süreçten sunulur; böylece tek kökene tek adres yeter, ayrı bir web sunucusu
+# ya da CORS yapılandırması gerekmez. Yoksa API salt JSON olarak çalışır ve
+# geliştirmede arayüzü Vite sunar.
+if settings.frontend_available:
+    _ARAYUZ = settings.frontend_dist_path
+    _INDEX = _ARAYUZ / "index.html"
+
+    _varliklar = _ARAYUZ / "assets"
+    if _varliklar.is_dir():
+        app.mount("/assets", StaticFiles(directory=_varliklar), name="varliklar")
+
+    @app.get("/{spa_yolu:path}", include_in_schema=False)
+    async def arayuz(spa_yolu: str) -> FileResponse:
+        """Tek sayfa uygulaması: gerçek dosya varsa onu, yoksa `index.html`.
+
+        İstemci tarafı yönlendirme kullanıldığı için `/tanklar` gibi adresler
+        sunucuda dosya karşılığı olmadan doğrudan açılabilmelidir.
+        """
+        if spa_yolu:
+            aday = (_ARAYUZ / spa_yolu).resolve()
+            # Yol kaçışına (`../`) karşı: sonuç mutlaka arayüz dizini içinde olmalı
+            if aday.is_file() and aday.is_relative_to(_ARAYUZ.resolve()):
+                return FileResponse(aday)
+        return FileResponse(_INDEX)
+
+else:
+
+    @app.get("/", tags=["Sistem"], summary="Kök")
+    async def root() -> dict:
+        return {
+            "mesaj": f"{settings.APP_NAME} API çalışıyor.",
+            "surum": __version__,
+            "dokumantasyon": "/docs",
+            "api": settings.API_V1_PREFIX,
+            "arayuz": "Derlenmemiş — geliştirmede Vite (5173) kullanın.",
+        }

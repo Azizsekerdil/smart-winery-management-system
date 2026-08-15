@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Backend ve frontend'i birlikte başlatır.
 
