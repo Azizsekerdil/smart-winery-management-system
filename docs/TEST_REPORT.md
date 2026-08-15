@@ -12,7 +12,7 @@
 |---|---|---|
 | **Ruff** (kod kalitesi + bandit güvenlik) | `backend/`, `tests/`, `scripts/` | ✅ **All checks passed** |
 | **mypy** (statik tip denetimi) | 75 kaynak dosya | ✅ **Success: no issues found** |
-| **pytest** (backend) | 358 test | ✅ **358 geçti / 0 başarısız** |
+| **pytest** (backend) | 439 test | ✅ **439 geçti / 0 başarısız** |
 | **Playwright** (uçtan uca, gerçek tarayıcı) | 42 test | ✅ **42 geçti / 0 başarısız** (1,0 dk) |
 | **TypeScript** (frontend + E2E) | `tsc -b`, `strict` kip | ✅ **Hata yok** |
 | **Vite production build** | Frontend paketleme | ✅ **Başarılı** |
@@ -59,7 +59,10 @@ Yeniden çalıştırmak için: `.\Testleri-Calistir.bat`
 | `test_auth.py` | 16 | Kimlik doğrulama ve oturum |
 | `test_ratelimit.py` | 15 | Hız sınırı kapsamlandırması |
 | `test_inventory.py` | 14 | Stok, FIFO/FEFO, satın alma, sevkiyat |
+| `test_istatistik.py` | 34 | İstatistik uçları ve yetki ayrımı |
+| `test_yedekleme.py` | 32 | Yedekleme, yol kaçışı, yetki |
 | `test_msi_paketi.py` | 20 | MSI/imzalama yapılandırması |
+| `test_ilk_kurulum.py` | 10 | İlk açılışta yönetici hesabı |
 | `test_betikler.py` | 19 | PowerShell betik kodlaması (BOM / mojibake) |
 | `test_veri_koku.py` | 15 | Veri kökünün kaynak kökünden ayrılması |
 | `test_spa_sunumu.py` | 12 | Arayüzün API ile aynı kökenden sunulması |
@@ -296,6 +299,39 @@ Dört paralel analiz ajanı planı bağımsız olarak inceledi ve **beşi kritik
 bu sözleşme yıllık brüt geliri 10.000 USD üzerindeki ticari kullanıcılara aylık
 ücret yükümlülüğü getiriyor. Projenin "yalnızca ticari kullanıma uygun izinli
 lisans" kuralı gereği **v5.0.2 (MS-RL, ücretsiz)** seçildi.
+
+### Gerçek kurulum testi (kullanıcı onayıyla)
+
+MSI `C:\Program Files\Saraphane` altına **fiilen kuruldu** ve çalıştırıldı.
+
+| Doğrulanan | Sonuç |
+|---|---|
+| `msiexec /i ... /qn` | Çıkış kodu **0** |
+| Program Files içeriği | 307 dosya, 76,4 MB |
+| Programlar ve Özellikler kaydı | Ad, sürüm, yayıncı doğru |
+| Başlat menüsü + masaüstü kısayolu | Oluşturuldu; hedef ve simge doğru |
+| `data\` / `logs\` Program Files'a sızdı mı | **Hayır** |
+| Uygulama normal kullanıcı olarak açıldı mı | **Evet** — 127.0.0.1:49238 |
+| Veri nereye yazıldı | **`%LOCALAPPDATA%\Saraphane`** (kurulum dizinine değil) |
+| Şema | Alembic `0001`, 49 tablo |
+| Arayüz | HTTP 200, `text/html` |
+
+**Kurulum testi bir kusur daha ortaya çıkardı (#25):** şema doğru kuruluyordu
+ama **kullanıcı tablosu boştu** — demo verisi yalnızca `scripts\demo-veri.ps1`
+ile elle yükleniyor ve gerçek bir şaraphaneye kurgusal veri yüklemek doğru
+değil. Sonuç: uygulama açılıyor, giriş ekranı geliyor, **hiçbir parola
+çalışmıyordu**. Ürün kutudan çıkınca kullanılamaz durumdaydı.
+
+Çözüm (`app/db/ilk_kurulum.py`): kullanıcı tablosu boşsa rastgele parolalı bir
+yönetici hesabı oluşturulur, parola veri klasöründeki `ILK-GIRIS.txt` dosyasına
+bir kez yazılır ve ilk girişte değiştirilmesi zorunlu tutulur. Parola günlüğe
+yazılmaz. Uçtan uca doğrulandı: dosyadaki parolayla API üzerinden giriş yapıldı
+(41 yetki), yanlış parola 401 döndü, ikinci açılışta yeni hesap oluşmadı.
+Gerileme testi: `test_ilk_kurulum.py` (10 test).
+
+> **Tamamlanmayan adım:** Yükseltme (0.1.0 → 0.1.1) ve kaldırma döngüsü
+> çalıştırılamadı; her ikisi de yönetici yükseltmesi gerektiriyor ve UAC onayı
+> alınamadı. Kurulum ve çalıştırma doğrulandı, yükseltme/kaldırma doğrulanmadı.
 
 **İmzalama hattı doğrulaması:** Geçici, kendinden imzalı bir sertifikayla uçtan
 uca sınandı. Doğrulanan davranışlar: imzasız `Saraphane.exe` SHA-256 + RFC 3161

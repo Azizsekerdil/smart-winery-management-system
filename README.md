@@ -409,16 +409,47 @@ Güncel sonuçlar: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
 
 ## Yedekleme
 
+### Uygulama içinden (önerilen)
+
+**Yedekleme** ekranından tek tıkla yedek alınır, listelenir, indirilir ve eskiler
+temizlenir. Kurulu (MSI) sürümde PowerShell betiği bulunmadığı için tek yol budur.
+
+| Yetki | Kim | Ne yapabilir |
+|---|---|---|
+| `backup:manage` | Sistem yöneticisi, İşletme yöneticisi | Yedek al, listele, sil |
+| `backup:download` | **Yalnızca sistem yöneticisi** | Yedek dosyasını makine dışına çıkar |
+
+> Yedek dosyası **tüm veritabanının kopyasıdır**: parola özetleri, şifreli API
+> anahtarları ve denetim günlüğü içerir. Bu yüzden indirme ayrı bir yetkidir ve
+> her indirme denetim günlüğüne yazılır.
+
+### Komut satırından
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\yedekle.ps1
 powershell -ExecutionPolicy Bypass -File scripts\yedekle.ps1 -YuklemeleriDahilEt -SaklananGun 60
 ```
 
-- SQLite yedeği `VACUUM INTO` ile alınır (WAL kipinde tutarlıdır)
+- SQLite yedeği `VACUUM INTO` ile alınır — dosya kopyalamak WAL kipinde **bozuk
+  yedek** üretir; bu yöntem henüz ana dosyaya işlenmemiş işlemleri de kapsar
 - PostgreSQL için `pg_dump` kullanılır
-- Yedekler `data\backups` altına zaman damgalı yazılır, eskiler otomatik temizlenir
+- Yedekler veri kökündeki `data\backups` altına yazılır (kurulu sürümde
+  `%LOCALAPPDATA%\Saraphane\data\backups`)
 
-> Yedekleri düzenli olarak **farklı bir fiziksel ortama** kopyalayın.
+### Geri yükleme
+
+Geri yükleme **uygulama içinden yapılamaz** ve bu bilinçli bir karardır:
+kullanıcının hazırladığı bir veritabanını yüklemek doğrudan ayrıcalık yükseltme
+yoludur — saldırgan kendisini yönetici yapan bir dosya yükleyip sisteme sahip
+olur. Yordam:
+
+1. Uygulamayı **kapatın** (WAL dosyaları serbest kalmalıdır)
+2. Mevcut `data\winery.db`, `winery.db-wal`, `winery.db-shm` dosyalarını yedekleyin
+3. Yedek dosyasını `winery.db` adıyla kopyalayın, `-wal`/`-shm` dosyalarını **silin**
+4. Uygulamayı açın; şema gerekiyorsa Alembic otomatik yükseltir
+
+> Yedekleri düzenli olarak **farklı bir fiziksel ortama** kopyalayın; aynı
+> diskteki yedek, disk arızasında birlikte kaybolur.
 
 ---
 
@@ -474,6 +505,23 @@ Bir partinin bağdan şişeye tüm zinciri; yön (geriye / ileriye / tam) seçil
 | Tanklar | Fıçı ve mahzen |
 |---|---|
 | ![Tanklar](docs/screenshots/tanklar.png) | ![Mahzen](docs/screenshots/mahzen.png) |
+
+### İstatistikler
+
+Kontrol Paneli **anlık durumu** gösterir; İstatistikler **işletme nasıl gidiyor**
+sorusunu yanıtlar: parsel bazlı verim (kg/dekar), üzümden şişeye kayıp zinciri,
+fermantasyon süreleri, spesifikasyon dışı analiz oranı, şişeleme verimi, fıçı
+kullanımı, stok devri ve bakım duruşları.
+
+Her sekme **kendi yetkisiyle** korunur: tek bir uç nokta kullanılsaydı
+`report:read` taşıyan ama `cost:read`/`lab:read` taşımayan roller (satış, depo)
+maliyet ve laboratuvar verisini görürdü.
+
+![İstatistikler](docs/screenshots/istatistikler.png)
+
+### Yedekleme
+
+![Yedekleme](docs/screenshots/yedekleme.png)
 
 ### Yapay Zekâ Çalışma Merkezi
 

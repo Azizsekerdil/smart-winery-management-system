@@ -16,6 +16,22 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 - `tests/test_ratelimit.py` — hız sınırı kapsamlandırması (15 test)
 - `tests/test_sandbox_kacis.py` — kapatılan sandbox kaçış yolları (23 test)
 
+- **İstatistik raporlama sistemi** — sekiz konu: bağ/hasat (parsel bazlı
+  kg/dekar verimi, hedef Brix karşılaştırması), üzümden şişeye kayıp zinciri,
+  fermantasyon süreleri, laboratuvar spesifikasyon dışı oranı ve onay döngüsü,
+  şişeleme verim/fire oranları, fıçı yaş ve kullanım dağılımı, stok devri ve
+  hareketsiz stok, bakım duruş Pareto'su ve CIP doğrulama oranı.
+  **Her konu kendi yetkisiyle korunur**: tek bir uç nokta, `report:read` taşıyan
+  ama `cost:read`/`lab:read` taşımayan rollere (satış, depo) maliyet ve
+  laboratuvar verisi sızdırırdı.
+- **Uygulama içi yedekleme** — `VACUUM INTO` ile tutarlı kopya, yedek listesi,
+  disk durumu, saklama politikası ve indirme. Kurulu (MSI) sürümde PowerShell
+  betiği bulunmadığı için kullanıcının **hiçbir yedek alma yolu yoktu**;
+  yedeksiz bir üretim sistemi ilk disk arızasında tüm üretim geçmişini kaybeder.
+  Yetki ikiye ayrıldı: `backup:manage` (al/listele/sil) ve `backup:download`
+  (makine dışına çıkar — yalnızca sistem yöneticisi). Geri yükleme bilerek
+  uygulanmadı: kullanıcının hazırladığı bir veritabanını yüklemek doğrudan
+  ayrıcalık yükseltme yoludur; yordam README'de belgelendi.
 - **MSI kurulum paketi (WiX Toolset 5.0.2)** — `scripts\msi-paketle.ps1` ile
   `dist\Saraphane-<sürüm>-x64.msi` üretilir (~37 MB). perMachine kurulum, Başlat
   menüsü ve masaüstü kısayolu, otomatik sürüm yükseltme, sessiz kurulum desteği.
@@ -41,6 +57,20 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
   engellenir). Yoksa API salt JSON olarak çalışır.
 
 ### Düzeltildi
+- **Yeni kurulumda hiçbir hesap oluşmuyordu** — demo verisi yalnızca elle
+  yüklendiği için kullanıcı tablosu boş kalıyor, uygulama açılıyor ama **hiçbir
+  parola çalışmıyordu**. İlk açılışta rastgele parolalı yönetici hesabı oluşur;
+  parola veri klasöründeki `ILK-GIRIS.txt` dosyasına bir kez yazılır ve ilk
+  girişte değiştirilmesi zorunludur
+- **`/reports/production` verim oranı 10 kata kadar şişiyordu** — şıra hacmi
+  tarih filtresi olmadan toplanıp tarih filtreli üzüm miktarına bölünüyordu.
+  Şıra artık aynı üzüm kabullerinden hesaplanır
+- **Bozuk API yolları arayüz sayfası döndürüyordu** — SPA yakalayıcısı
+  `/api/...` isteklerini yutup 200 HTML veriyordu; istemci hatayı başarı
+  sanardı. API yolları artık her koşulda JSON 404 döner
+- **`yedekle.ps1` kurulu sürümde yanlış klasöre bakıyordu** — yedek dizinini
+  depo kökünden hesaplıyordu; artık veri kökünü uygulamanın kendi
+  yapılandırmasından okur
 - **Kurulu sürümde kaydedilen API anahtarları kalıcı olarak kayboluyordu.**
   `.env` `C:\Program Files` altında kaldığı ve yazılamadığı için
   `SECRETS_ENCRYPTION_KEY` her açılışta yeniden üretiliyordu; şifreli anahtarlar

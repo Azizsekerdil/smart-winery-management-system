@@ -10,6 +10,7 @@ from app.api.v1 import (
     cellar,
     dashboard,
     inventory,
+    istatistik,
     ops,
     production,
     quality,
@@ -17,6 +18,7 @@ from app.api.v1 import (
     terminal,
     users,
     vineyards,
+    yedekleme,
 )
 
 api_router = APIRouter()
@@ -30,5 +32,7 @@ for module in (vineyards, production, quality, cellar, inventory, ops):
         api_router.include_router(sub)
 
 api_router.include_router(reports.router)
+api_router.include_router(istatistik.router)
 api_router.include_router(ai.router)
 api_router.include_router(terminal.router)
+api_router.include_router(yedekleme.router)

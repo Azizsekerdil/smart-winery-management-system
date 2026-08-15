@@ -13,6 +13,7 @@ import Denetim from '@/pages/Denetim'
 import Fermantasyon from '@/pages/Fermantasyon'
 import Fici from '@/pages/Fici'
 import Giris from '@/pages/Giris'
+import Istatistikler from '@/pages/Istatistikler'
 import Kullanicilar from '@/pages/Kullanicilar'
 import Laboratuvar from '@/pages/Laboratuvar'
 import Pano from '@/pages/Pano'
@@ -24,6 +25,7 @@ import Siseleme from '@/pages/Siseleme'
 import Stok from '@/pages/Stok'
 import Tanklar from '@/pages/Tanklar'
 import YapayZeka from '@/pages/YapayZeka'
+import Yedekleme from '@/pages/Yedekleme'
 
 function Korumali({ yetkiler, children }: { yetkiler: string[]; children: React.ReactNode }) {
   const { herhangiYetki } = useOturum()
@@ -87,6 +89,20 @@ export default function App() {
         <Route path="/stok" element={<Korumali yetkiler={['inventory:read']}><Stok /></Korumali>} />
         <Route path="/bakim" element={<Korumali yetkiler={['maintenance:read']}><Bakim /></Korumali>} />
         <Route path="/raporlar" element={<Korumali yetkiler={['report:read', 'cost:read']}><Raporlar /></Korumali>} />
+        <Route
+          path="/istatistikler"
+          element={
+            <Korumali
+              yetkiler={[
+                'harvest:read', 'lot:read', 'fermentation:read', 'lab:read',
+                'bottling:read', 'barrel:read', 'inventory:read', 'maintenance:read',
+              ]}
+            >
+              <Istatistikler />
+            </Korumali>
+          }
+        />
+        <Route path="/yedekleme" element={<Korumali yetkiler={['backup:manage']}><Yedekleme /></Korumali>} />
         <Route path="/yapay-zeka" element={<Korumali yetkiler={['ai:use']}><YapayZeka /></Korumali>} />
         <Route path="/ai-terminal" element={<Korumali yetkiler={['ai:terminal']}><AiTerminal /></Korumali>} />
         <Route path="/denetim" element={<Korumali yetkiler={['audit:read']}><Denetim /></Korumali>} />

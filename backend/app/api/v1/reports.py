@@ -117,10 +117,20 @@ async def production_summary(
     )
     intake_kg = sum(float(i.net_weight_kg or 0) for i in intake_rows)
 
+    # Şıra hacmi AYNI üzüm kabullerinden hesaplanmalıdır. Daha önce filtre
+    # yoktu: veritabanındaki TÜM partilerin şırası toplanıp, tarih filtreli
+    # üzüm miktarına bölünüyordu. 30 günlük pencerede verim oranı 10 kata
+    # kadar şişiyordu. `lot_sources` üzerinde tarih sütunu yoktur; bağlantı
+    # kaynak üzüm kabulü üzerinden kurulur.
     juice_l = float(
         (
             await session.execute(
                 select(func.coalesce(func.sum(LotSource.juice_yield_l), 0))
+                .join(HarvestIntake, LotSource.intake_id == HarvestIntake.id)
+                .where(
+                    HarvestIntake.harvest_date >= start,
+                    HarvestIntake.harvest_date <= end,
+                )
             )
         ).scalar_one()
         or 0

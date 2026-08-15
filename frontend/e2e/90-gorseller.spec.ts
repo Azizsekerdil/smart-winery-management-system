@@ -107,6 +107,20 @@ test.describe('Belge görselleri', () => {
     await page.screenshot({ path: `${KLASOR}/ayarlar.png`, fullPage: true })
   })
 
+  test('istatistikler', async ({ page }) => {
+    await girisYap(page, 'mudur')
+    await page.goto('/istatistikler')
+    await sayfaHazir(page)
+    await page.screenshot({ path: `${KLASOR}/istatistikler.png`, fullPage: true })
+  })
+
+  test('yedekleme', async ({ page }) => {
+    await girisYap(page, 'admin')
+    await page.goto('/yedekleme')
+    await sayfaHazir(page)
+    await page.screenshot({ path: `${KLASOR}/yedekleme.png`, fullPage: true })
+  })
+
   test('giriş ekranı (aydınlık tema)', async ({ page }) => {
     await page.goto('/')
     await expect(page.getByRole('button', { name: 'Giriş yap' })).toBeVisible()

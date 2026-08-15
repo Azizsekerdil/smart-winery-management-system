@@ -19,10 +19,12 @@ const SAYFALAR: { etiket: string; baslik: string | RegExp }[] = [
   { etiket: 'Stok ve Sevkiyat', baslik: 'Stok ve Sevkiyat' },
   { etiket: 'Bakım ve Temizlik', baslik: 'Bakım ve Temizlik' },
   { etiket: 'Raporlar', baslik: 'Raporlar' },
+  { etiket: 'İstatistikler', baslik: 'İstatistikler' },
   { etiket: 'Yapay Zekâ Merkezi', baslik: 'Yapay Zekâ Çalışma Merkezi' },
   { etiket: 'AI Terminali', baslik: /AI Terminali/ },
   { etiket: 'Denetim Günlüğü', baslik: 'Denetim Günlüğü' },
   { etiket: 'Kullanıcılar', baslik: 'Kullanıcılar ve Roller' },
+  { etiket: 'Yedekleme', baslik: 'Yedekleme' },
   { etiket: 'Ayarlar', baslik: 'Ayarlar' },
 ]
 

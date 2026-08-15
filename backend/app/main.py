@@ -232,13 +232,25 @@ if settings.frontend_available:
     if _varliklar.is_dir():
         app.mount("/assets", StaticFiles(directory=_varliklar), name="varliklar")
 
-    @app.get("/{spa_yolu:path}", include_in_schema=False)
-    async def arayuz(spa_yolu: str) -> FileResponse:
+    # `response_model=None`: donus tipi iki farkli Response sinifi oldugu icin
+    # FastAPI'nin sema uretmeye calismasi engellenir.
+    @app.get("/{spa_yolu:path}", include_in_schema=False, response_model=None)
+    async def arayuz(spa_yolu: str) -> FileResponse | JSONResponse:
         """Tek sayfa uygulaması: gerçek dosya varsa onu, yoksa `index.html`.
 
         İstemci tarafı yönlendirme kullanıldığı için `/tanklar` gibi adresler
         sunucuda dosya karşılığı olmadan doğrudan açılabilmelidir.
         """
+        # API yolları ASLA arayüze düşmemeli. Tanımlı bir uç noktayla
+        # eşleşmeyen `/api/...` isteği (örneğin bozuk/normalize edilmiş bir
+        # yol) buraya gelir; HTML dönmek istemciyi yanıltır ve hatayı
+        # 200 gibi gösterir.
+        if f"/{spa_yolu}".startswith((settings.API_V1_PREFIX, "/api")):
+            return JSONResponse(
+                status_code=status.HTTP_404_NOT_FOUND,
+                content={"detail": "Böyle bir uç nokta yok."},
+            )
+
         if spa_yolu:
             aday = (_ARAYUZ / spa_yolu).resolve()
             # Yol kaçışına (`../`) karşı: sonuç mutlaka arayüz dizini içinde olmalı

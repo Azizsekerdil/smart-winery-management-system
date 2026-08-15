@@ -98,8 +98,11 @@ export function hataMesaji(hata: unknown, varsayilan = 'Beklenmeyen bir hata olu
   return varsayilan
 }
 
-/** Dosya indirir (rapor dışa aktarma). */
-export async function dosyaIndir(yol: string, parametreler: Record<string, unknown>) {
+/** Dosya indirir (rapor dışa aktarma, yedek indirme). */
+export async function dosyaIndir(
+  yol: string,
+  parametreler: Record<string, unknown> = {},
+) {
   const yanit = await api.get(yol, { params: parametreler, responseType: 'blob' })
   const disposition = String(yanit.headers['content-disposition'] ?? '')
   const eslesme = /filename="?([^"]+)"?/.exec(disposition)

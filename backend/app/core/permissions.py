@@ -52,6 +52,14 @@ class Perm(StrEnum):
     SETTINGS_WRITE = "settings:write"
     AUDIT_READ = "audit:read"
 
+    # Yedekleme. DIKKAT: bu yetkiler bilerek ":read" ile BITMIYOR.
+    # `_ALL_READ` her ":read" yetkisini toplayip salt-okunur denetci rolune
+    # verir; "backup:read" adi kullanilsaydi denetci butun veritabanini
+    # (parola ozetleri, sifreli API anahtarlari, denetim gunlugu dahil)
+    # indirebilirdi.
+    BACKUP_MANAGE = "backup:manage"  # yedek al / listele / sil
+    BACKUP_DOWNLOAD = "backup:download"  # yedek dosyasini makine disina cikar
+
     # Bag / uzum kabul
     VINEYARD_READ = "vineyard:read"
     VINEYARD_WRITE = "vineyard:write"
@@ -119,6 +127,8 @@ PERM_LABELS_TR: dict[str, str] = {
     Perm.SETTINGS_READ: "Ayarları görüntüle",
     Perm.SETTINGS_WRITE: "Ayarları değiştir",
     Perm.AUDIT_READ: "Denetim günlüğünü görüntüle",
+    Perm.BACKUP_MANAGE: "Yedek al ve yönet",
+    Perm.BACKUP_DOWNLOAD: "Yedek dosyasını indir",
     Perm.VINEYARD_READ: "Bağ/parsel görüntüle",
     Perm.VINEYARD_WRITE: "Bağ/parsel yönet",
     Perm.HARVEST_READ: "Üzüm kabul görüntüle",
@@ -166,8 +176,17 @@ _ALL: frozenset[Perm] = frozenset(Perm)
 ROLE_PERMISSIONS: dict[Role, frozenset[Perm]] = {
     # Her seye erisir
     Role.SISTEM_YONETICISI: _ALL,
-    # Uretim disi sistem ayarlari haric her sey + onaylar
-    Role.ISLETME_YONETICISI: _ALL - {Perm.USER_WRITE, Perm.AI_TERMINAL, Perm.AI_TERMINAL_APPROVE},
+    # Uretim disi sistem ayarlari haric her sey + onaylar.
+    # BACKUP_DOWNLOAD haric tutulur: yedek dosyasi tum veritabaninin kopyasidir
+    # (parola ozetleri, sifreli API anahtarlari, denetim gunlugu). Yedek ALMAK
+    # isletme sorumlulugudur, yedegi makine disina CIKARMAK sistem yoneticisinin.
+    Role.ISLETME_YONETICISI: _ALL
+    - {
+        Perm.USER_WRITE,
+        Perm.AI_TERMINAL,
+        Perm.AI_TERMINAL_APPROVE,
+        Perm.BACKUP_DOWNLOAD,
+    },
     # Sarap uretiminin teknik sahibi
     Role.ENOLOG: frozenset(
         _ALL_READ

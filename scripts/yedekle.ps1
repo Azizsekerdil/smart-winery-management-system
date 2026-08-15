@@ -21,10 +21,21 @@ param(
 $ErrorActionPreference = 'Stop'
 $KOK = Split-Path -Parent $PSScriptRoot
 $VENV_PY = Join-Path $KOK '.venv\Scripts\python.exe'
-$YEDEK_DIZIN = Join-Path $KOK 'data\backups'
 $damga = Get-Date -Format 'yyyyMMdd-HHmmss'
 
 function Yaz($m, $r = 'White') { Write-Host $m -ForegroundColor $r }
+
+# Veri kökü uygulamanın KENDİ yapılandırmasından okunur; depo kökünden
+# hesaplanmaz. Kurulu (MSI) sürümde veri %LOCALAPPDATA%\Saraphane altındadır
+# ve depo kökü kullanılsaydı bu betik boş bir klasöre bakardı.
+$env:PYTHONPATH = Join-Path $KOK 'backend'
+$VERI_KOKU = (& $VENV_PY -c "from app.core.config import VERI_KOKU; print(VERI_KOKU)" 2>$null | Select-Object -Last 1)
+if ($LASTEXITCODE -ne 0 -or -not $VERI_KOKU) {
+    Yaz '  Uyarı: uygulama yapılandırması okunamadı, depo kökü kullanılıyor.' Yellow
+    $VERI_KOKU = $KOK
+}
+$VERI_DIZIN = Join-Path $VERI_KOKU 'data'
+$YEDEK_DIZIN = Join-Path $VERI_DIZIN 'backups'
 
 New-Item -ItemType Directory -Force -Path $YEDEK_DIZIN | Out-Null
 
@@ -41,7 +52,7 @@ if (Test-Path $envYol) {
 }
 
 if ($veritabaniTuru -eq 'sqlite') {
-    $kaynak = Join-Path $KOK 'data\winery.db'
+    $kaynak = Join-Path $VERI_DIZIN 'winery.db'
     if (-not (Test-Path $kaynak)) {
         Yaz "  Veritabanı bulunamadı: $kaynak" Yellow
         exit 1
@@ -69,7 +80,7 @@ if ($veritabaniTuru -eq 'sqlite') {
 }
 
 if ($YuklemeleriDahilEt) {
-    $yuklemeDizin = Join-Path $KOK 'data\uploads'
+    $yuklemeDizin = Join-Path $VERI_DIZIN 'uploads'
     if (Test-Path $yuklemeDizin) {
         $arsiv = Join-Path $YEDEK_DIZIN "uploads-$damga.zip"
         Compress-Archive -Path "$yuklemeDizin\*" -DestinationPath $arsiv -Force -ErrorAction SilentlyContinue

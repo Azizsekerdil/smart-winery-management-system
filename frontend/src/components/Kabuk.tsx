@@ -8,6 +8,7 @@ import {
   Boxes,
   Cylinder,
   Grape,
+  HardDrive,
   LayoutDashboard,
   ListChecks,
   LogOut,
@@ -19,6 +20,7 @@ import {
   Sparkles,
   Sun,
   Terminal,
+  TrendingUp,
   Users,
   Wine,
   Wrench,
@@ -49,10 +51,12 @@ const MENU: MenuOgesi[] = [
   { yol: '/stok', etiketAnahtari: 'menu.stok', simge: <Boxes className="h-4 w-4" />, yetkiler: ['inventory:read'], grup: 'Lojistik' },
   { yol: '/bakim', etiketAnahtari: 'menu.bakim', simge: <Wrench className="h-4 w-4" />, yetkiler: ['maintenance:read'], grup: 'Lojistik' },
   { yol: '/raporlar', etiketAnahtari: 'menu.rapor', simge: <BarChart3 className="h-4 w-4" />, yetkiler: ['report:read', 'cost:read'], grup: 'Analiz' },
+  { yol: '/istatistikler', etiketAnahtari: 'menu.istatistik', simge: <TrendingUp className="h-4 w-4" />, yetkiler: ['harvest:read', 'lot:read', 'fermentation:read', 'lab:read', 'bottling:read', 'barrel:read', 'inventory:read', 'maintenance:read'], grup: 'Analiz' },
   { yol: '/yapay-zeka', etiketAnahtari: 'menu.ai', simge: <Sparkles className="h-4 w-4" />, yetkiler: ['ai:use'], grup: 'Yapay Zekâ' },
   { yol: '/ai-terminal', etiketAnahtari: 'menu.terminal', simge: <Terminal className="h-4 w-4" />, yetkiler: ['ai:terminal'], grup: 'Yapay Zekâ' },
   { yol: '/denetim', etiketAnahtari: 'menu.denetim', simge: <ScrollText className="h-4 w-4" />, yetkiler: ['audit:read'], grup: 'Sistem' },
   { yol: '/kullanicilar', etiketAnahtari: 'menu.kullanici', simge: <Users className="h-4 w-4" />, yetkiler: ['user:read'], grup: 'Sistem' },
+  { yol: '/yedekleme', etiketAnahtari: 'menu.yedekleme', simge: <HardDrive className="h-4 w-4" />, yetkiler: ['backup:manage'], grup: 'Sistem' },
   { yol: '/ayarlar', etiketAnahtari: 'menu.ayarlar', simge: <Settings className="h-4 w-4" />, yetkiler: ['settings:read', 'ai:configure'], grup: 'Sistem' },
 ]
 
