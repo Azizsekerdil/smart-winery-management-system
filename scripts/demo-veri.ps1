@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Demo verisini yükler (yalnızca geliştirme/tanıtım içindir).
 

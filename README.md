@@ -137,6 +137,44 @@ powershell -ExecutionPolicy Bypass -File scripts\baslat.ps1
 > varsayılan **8010**'dur. `.env` içindeki `PORT` ile değiştirebilirsiniz; başlatma
 > betiği port doluysa otomatik olarak bir sonraki boş porta geçer.
 
+---
+
+## Masaüstü uygulaması
+
+Tarayıcı ve terminal gerektirmeyen, kendi penceresinde açılan sürüm.
+
+### Paketleme
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\masaustu-paketle.ps1
+```
+
+Arayüzü derler, PyInstaller ile paketler ve **`dist\Saraphane\Saraphane.exe`**
+üretir (~75 MB, kurulum gerektirmez). Arayüz zaten derliyse `-ArayuzuAtla` ile
+hızlı yeniden paketleyebilirsiniz.
+
+### Çalıştırma
+
+`Saraphane.exe` dosyasına çift tıklayın. Uygulama:
+
+1. Boş bir yerel port seçer (sabit port çakışması olmaz)
+2. Sunucuyu kendi içinde başlatır
+3. Hazır olunca penceresini açar
+
+Arayüz ve API **aynı kökenden** sunulur; ayrı bir web sunucusu veya CORS
+yapılandırması gerekmez.
+
+> **Veri konumu:** Veritabanı, günlükler ve yüklenen belgeler `Saraphane.exe`
+> dosyasının yanındaki `data\` ve `logs\` klasörlerinde tutulur — geçici dizinde
+> değil. Klasörü taşırken bunları da birlikte taşıyın.
+
+Geliştirme sırasında paketlemeden denemek için:
+
+```powershell
+cd frontend; npm run build; cd ..
+.\.venv\Scripts\python.exe desktop\masaustu.py
+```
+
 ### Demo kullanıcılar
 
 Demo verisi yüklendiyse aşağıdaki hesaplarla giriş yapabilirsiniz.

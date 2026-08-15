@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Veritabanı ve yüklenen dosyaların yedeğini alır.
 

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Akıllı Şaraphane Yönetim Sistemi — Windows geliştirme ortamı kurulumu.
 
