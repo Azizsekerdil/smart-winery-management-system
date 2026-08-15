@@ -73,6 +73,7 @@ Anahtar rotasyonu:
 |---|---|
 | CORS | Yalnızca yapılandırılmış kökenlere izin verilir; üretimde `*` kullanılmamalıdır (açılışta uyarı verilir) |
 | Hız sınırlama | Kayan pencere: genel 300/dk, kimlik doğrulama **10/dk**, AI uç noktaları 30/dk |
+| Hız sınırı kapsamı | Katı 10/dk sınırı **yalnızca** kimlik bilgisi doğrulayan uçlara uygulanır: `/auth/login`, `/auth/refresh`, `/auth/change-password`. `/auth/me` gibi her sayfa yüklemesinde çağrılan okuma uçları genel sınırı kullanır — aksi hâlde sayfayı birkaç kez yenileyen normal kullanıcı kaba kuvvet korumasına takılırdı. Sayaç anahtarı `IP + modül` olduğu için bir modülün yoğun kullanımı diğerini engellemez |
 | Güvenlik başlıkları | `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, üretimde `Strict-Transport-Security` |
 | Hata yanıtları | Yığın izi ve iç ayrıntı üretimde **gösterilmez**; günlüğe maskelenmiş olarak yazılır |
 
@@ -95,6 +96,19 @@ tarafından değiştirilemez.
 - **Kabuk kullanılmaz**: `shell=False` ile doğrudan süreç başlatılır; kabuk enjeksiyonu yüzeyi yoktur
 - **Kara liste** (20+ kalıp): özyinelemeli silme, disk biçimlendirme, kayıt defteri, güvenlik yazılımı, servis/süreç sonlandırma, kullanıcı-yetki değişikliği, dosya izni, ağdan indirme, dinamik komut çalıştırma, `git push`, paket yayınlama, `alembic downgrade`, `.env` ve kimlik dosyası erişimi
 - `git` ve `pip`/`npm` için **alt komut** düzeyinde denetim
+- **Satır içi kod yasak**: `python -c`, `py -c`, `node -e`, `node -p`, `node --eval`,
+  `node --print` ve bitişik yazımları (`-cimport os`) reddedilir. Gerekçe: yorumlayıcıya
+  metin olarak verilen kod bir "yol" gibi görünmediği için yol hapsinden geçer, ama
+  çalıştığında istediği dosyayı açabilir — yani tek başına tüm modeli geçersiz kılar.
+  Kod, çalışma alanı içinde bir dosyaya yazılıp çalıştırılmalıdır; böylece değişiklik
+  diff ekranında incelenebilir.
+- **Yol ayracı duyarsızlığı**: Windows hem `\` hem `/` kabul ettiği için sistem dizini
+  kalıpları her iki yazımı da kapsar (`C:\Windows` ve `C:/Windows`)
+- **`npx` yüksek risk**: yerelde kurulu olmayan bir paketi indirip çalıştırabildiği için
+  her zaman açık onay ister
+
+> Son üç madde, uçtan uca testler sırasında bulunan **gerçek atlatma yollarıdır**.
+> Hepsi `tests/test_sandbox_kacis.py` ile kalıcı olarak korunmaktadır.
 
 ### İş akışı zorlaması
 

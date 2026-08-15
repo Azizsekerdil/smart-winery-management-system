@@ -5,9 +5,38 @@ Bu dosya [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/) biçimini ve
 
 ## [Yayımlanmamış]
 
+### Eklendi
+- **Uçtan uca test paketi (Playwright)** — gerçek tarayıcıda 42 test: kimlik doğrulama,
+  17 ekranın gezinmesi, rol tabanlı erişim, parti izlenebilirliği, yapay zekâ güvenlik
+  korkulukları. Ücretli model çağrısı yapmaz.
+- **Belge ekran görüntüleri** — `npm run gorseller` ile `docs/screenshots/` altına
+  otomatik üretilir; README görsellerle güncellendi
+- `tests/test_route_ordering.py` — 150 uç noktanın tamamını tarayıp `{param}` rotası
+  tarafından gölgelenen (erişilemez) uçları bulur
+- `tests/test_ratelimit.py` — hız sınırı kapsamlandırması (15 test)
+- `tests/test_sandbox_kacis.py` — kapatılan sandbox kaçış yolları (23 test)
+
+### Düzeltildi
+- **`GET /maintenance/due` 422 dönüyordu** ve "Yaklaşan bakımlar" listesi hep boş
+  kalıyordu: CRUD router'ı `/{item_id}` rotasını `/due`'dan önce kaydediyordu
+- **Hız sınırı normal kullanımı engelliyordu**: `/auth/me` her sayfa yüklemesinde
+  çağrıldığı hâlde kaba kuvvet için ayrılmış 10/dk sınırına dahildi; sayfayı dakikada
+  10 kez yenileyen kullanıcı API'den kilitleniyordu
+- Giriş sayfasında belirteç yokken bile `/auth/me` isteği gönderiliyordu
+
+### Güvenlik
+- **AI terminali çalışma alanı dışına yazabiliyordu**: `python -c "open('C:/...','w')"`
+  izin alıyordu. Satır içi kod çalıştırma (`python -c`, `py -c`, `node -e/-p/--eval/
+  --print` ve bitişik yazımları) engellendi
+- **Sistem dizini koruması atlatılabiliyordu**: kalıplar yalnızca `\` arıyordu,
+  `C:/Windows/...` yazımı geçiyordu. Her iki ayraç da kapsandı
+- `npx` yüksek risk sınıfına alındı (uzak paket indirip çalıştırabilir), açık onay ister
+- Ayarlar ekran görüntüsünde maskeli anahtarın son karakterleri ve parmak izi de
+  yer tutucuyla değiştirilir — depoya hiçbir anahtar türevi girmez
+
 ### Sonraki aşama için planlananlar
-- Frontend uçtan uca (E2E) testleri — Playwright
 - Masaüstü paketleme (PyWebView) ve Windows kurulum paketi
+- E2E testlerinin Firefox/WebKit üzerinde de koşturulması
 - PostgreSQL üzerinde tam test koşusu
 - Sensör/IoT entegrasyonu için WebSocket akışı
 - Redis tabanlı hız sınırlama (çok işçili dağıtım)

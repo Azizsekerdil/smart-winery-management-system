@@ -15,6 +15,12 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: false,
+    watch: {
+      // Playwright, koşu sırasında izleme/ekran görüntüsü dosyalarını proje
+      // içine yazar. İzlemeye dahil olurlarsa Vite her dosyada HMR yeniden
+      // yüklemesi tetikler; bu, testleri bozar ve sunucuyu çökertir.
+      ignored: ['**/.playwright/**', '**/e2e/.sonuclar/**', '**/test-results/**'],
+    },
     // Geliştirmede API aynı köken üzerinden sunulur; böylece CORS ve çerez
     // sorunları yaşanmaz ve üretimdeki ters vekil düzeniyle aynı davranış olur.
     proxy: {

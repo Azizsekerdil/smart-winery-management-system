@@ -1,7 +1,13 @@
 /** Oturum, tema ve dil durumunu tutan hafif küresel depo (zustand). */
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { api, belirtecleriKaydet, belirtecleriSil } from './api'
+import {
+  api,
+  belirtecleriKaydet,
+  belirtecleriSil,
+  erisimBelirteci,
+  yenilemeBelirteci,
+} from './api'
 
 export interface Kullanici {
   id: number
@@ -42,7 +48,7 @@ export const useOturum = create<OturumDurumu>((set, get) => ({
   },
 
   cikisYap: async () => {
-    const yenileme = localStorage.getItem('saraphane.yenileme')
+    const yenileme = yenilemeBelirteci()
     try {
       if (yenileme) await api.post('/auth/logout', { refresh_token: yenileme })
     } catch {
@@ -53,6 +59,12 @@ export const useOturum = create<OturumDurumu>((set, get) => ({
   },
 
   beniYukle: async () => {
+    // Belirteç yoksa istek göndermenin anlamı yok: sunucu zaten 401 döner.
+    // Gereksiz çağrı giriş sayfasını yavaşlatır ve konsolu hata ile kirletir.
+    if (!erisimBelirteci()) {
+      set({ kullanici: null, yukleniyor: false })
+      return
+    }
     set({ yukleniyor: true })
     try {
       const { data } = await api.get('/auth/me')

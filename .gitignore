@@ -94,6 +94,15 @@ frontend/node_modules/
 .eslintcache
 *.tsbuildinfo
 
+# ------------------------------------------------------------ Playwright E2E
+# Koşu çıktıları (izleme, ekran görüntüsü, HTML rapor). Belge görselleri
+# `docs/screenshots/` altındadır ve BİLEREK depoya dahil edilir.
+frontend/.playwright/
+frontend/e2e/.sonuclar/
+frontend/e2e/.rapor/
+frontend/test-results/
+frontend/playwright-report/
+
 # ---------------------------------------------------------------- Editör/IDE
 .vscode/*
 !.vscode/extensions.json

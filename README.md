@@ -263,6 +263,33 @@ powershell -ExecutionPolicy Bypass -File scripts\testler.ps1 -CanliAI    # gerç
 Çalıştırılan kalite kapıları: **Ruff** (kod kalitesi + güvenlik), **mypy** (statik tip),
 **pytest** (backend), **TypeScript** (frontend tip denetimi).
 
+### Uçtan uca (E2E) testler
+
+Gerçek tarayıcıda, çalışan backend + frontend üzerinde koşar. Önce iki servisi başlatın:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\baslat.ps1
+```
+
+Ardından ayrı bir terminalde:
+
+```bash
+cd frontend; npm run e2e
+```
+
+| Komut | Açıklama |
+|---|---|
+| `npm run e2e` | Tüm doğrulama testleri (42 test, ~1 dk) |
+| `npm run e2e:ui` | Playwright arayüzünde adım adım izleme |
+| `npm run gorseller` | README ekran görüntülerini yeniden üretir |
+
+Kapsam: kimlik doğrulama, 17 ekranın gezinmesi, rol tabanlı erişim (menü **ve** doğrudan
+adres), parti izlenebilirliği, harici veri paylaşımı onayı ve AI terminali komut politikası.
+
+> E2E testleri **ücretli model çağrısı yapmaz**. Yapay zekâ tarafında yalnızca yerel
+> sayısal analizler, veri kapsamı önizlemesi ve komut denetimi sınanır. Gerçek sağlayıcı
+> çağrıları için `scripts\ai-saglayici-test.py` ayrıca ve bilinçli olarak çalıştırılır.
+
 Güncel sonuçlar: [`docs/TEST_REPORT.md`](docs/TEST_REPORT.md)
 
 ---
@@ -305,19 +332,56 @@ Depoya gönderim öncesi kontrol listesi:
 
 ## Ekran görüntüleri
 
-Aşağıdaki alanlar, uygulamayı kendi verinizle çalıştırdıktan sonra doldurulmak üzere
-hazırlanmıştır. Görselleri `docs/screenshots/` altına ekleyip bağlantıları güncelleyin.
+Görseller demo veriyle üretilmiştir; gerçek üretim verisi içermez. Yeniden üretmek için
+backend ve frontend çalışırken:
 
-| Ekran | Görsel |
+```bash
+cd frontend; npm run gorseller
+```
+
+### Kontrol paneli
+
+Aktif parti, hacim, tank doluluk, açık uyarı göstergeleri; devam eden fermantasyonların
+tahmini bitiş hesabı; üzüm kabul grafiği ve yapay zekâ risk önerileri.
+
+![Kontrol paneli](docs/screenshots/pano.png)
+
+### Fermantasyon takibi
+
+![Fermantasyon](docs/screenshots/fermantasyon.png)
+
+### İzlenebilirlik çizgesi
+
+Bir partinin bağdan şişeye tüm zinciri; yön (geriye / ileriye / tam) seçilebilir.
+
+![İzlenebilirlik](docs/screenshots/izlenebilirlik.png)
+
+### Tank yerleşimi ve mahzen
+
+| Tanklar | Fıçı ve mahzen |
 |---|---|
-| Kontrol paneli | `docs/screenshots/pano.png` |
-| Fermantasyon eğrisi | `docs/screenshots/fermantasyon.png` |
-| İzlenebilirlik çizgesi | `docs/screenshots/izlenebilirlik.png` |
-| Tank yerleşimi | `docs/screenshots/tanklar.png` |
-| Mahzen haritası | `docs/screenshots/mahzen.png` |
-| Yapay Zekâ Çalışma Merkezi | `docs/screenshots/yapay-zeka.png` |
-| AI Terminali (plan/onay/diff) | `docs/screenshots/ai-terminal.png` |
-| Sağlayıcı ayarları | `docs/screenshots/ayarlar.png` |
+| ![Tanklar](docs/screenshots/tanklar.png) | ![Mahzen](docs/screenshots/mahzen.png) |
+
+### Yapay Zekâ Çalışma Merkezi
+
+Sağlayıcı ve görev seçimi, veri bağlamı, harici paylaşım öncesi kapsam onayı.
+
+![Yapay Zekâ Merkezi](docs/screenshots/yapay-zeka.png)
+
+### AI Terminali (plan → onay → diff)
+
+![AI Terminali](docs/screenshots/ai-terminal.png)
+
+### Sağlayıcı ayarları
+
+API anahtarları şifrelenerek saklanır ve arayüzde yalnızca maskeli gösterilir.
+Aşağıdaki görselde maskeli değerler ayrıca yer tutucuyla değiştirilmiştir.
+
+![Ayarlar](docs/screenshots/ayarlar.png)
+
+### Giriş
+
+![Giriş](docs/screenshots/giris.png)
 
 ---
 

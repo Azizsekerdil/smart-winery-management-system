@@ -465,4 +465,8 @@ async def delete_audit(audit_id: int, _user: ReadAudit) -> Message:
     )
 
 
-routers = [equipment_crud, maintenance_crud, maint_extra, alerts_router, audit_router]
+# SIRA ONEMLI: `maint_extra` sabit yollar icerir (`/maintenance/due`,
+# `/maintenance/log`). CRUD router'i `/maintenance/{item_id}` tanimladigi icin
+# ondan SONRA kaydedilirse "due" bir tamsayi sanilir ve istek 422 doner.
+# Bu kural `tests/test_route_ordering.py` tarafindan zorunlu tutulur.
+routers = [equipment_crud, maint_extra, maintenance_crud, alerts_router, audit_router]
