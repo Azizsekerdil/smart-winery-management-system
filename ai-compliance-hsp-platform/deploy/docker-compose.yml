@@ -1,0 +1,31 @@
+services:
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    ports:
+      - "8020:8020"
+    environment:
+      # Uretimde bu deger ZORUNLUDUR; verilmezse uygulama acilmaz.
+      ACP_JWT_GIZLI: ${ACP_JWT_GIZLI:?ACP_JWT_GIZLI ortam degiskeni gerekli}
+      ACP_ORTAM: production
+      ACP_VERITABANI_URL: sqlite+aiosqlite:////uygulama/data/acp.db
+    volumes:
+      - acp-veri:/uygulama/data
+    restart: unless-stopped
+
+  # PostgreSQL uretim icindir; varsayilan olarak KAPALI baslar.
+  # Etkinlestirmek icin: docker compose --profile postgres up
+  db:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: acp
+      POSTGRES_USER: acp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?parola gerekli}
+    volumes:
+      - acp-db:/var/lib/postgresql/data
+
+volumes:
+  acp-veri:
+  acp-db:

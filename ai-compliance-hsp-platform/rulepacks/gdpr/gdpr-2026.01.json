@@ -1,0 +1,114 @@
+{
+  "kod": "gdpr",
+  "surum": "2026.01",
+  "jurisdiction": "EU",
+  "regulation_code": "REGULATION (EU) 2016/679",
+  "baslik_tr": "GDPR — Genel Veri Koruma Tüzüğü (başlangıç paketi)",
+  "baslik_en": "GDPR — General Data Protection Regulation (starter pack)",
+  "durum": "DRAFT",
+  "onaylayan": null,
+  "onay_zamani": null,
+  "notlar": "TASLAK. Kaynak EUR-Lex CELEX 32016R0679'dur; madde metinleri bu makinede doğrulanmamıştır (dogrulandi=false). APPROVED yapılmadan değerlendirmeye girmez.",
+  "kurallar": [
+    {
+      "id": "gdpr.art6.lawfulness",
+      "baslik_tr": "İşlemenin hukuka uygunluğu",
+      "baslik_en": "Lawfulness of processing",
+      "aciklama_tr": "Her işleme faaliyeti Article 6'daki dayanaklardan birine oturmalıdır; dayanak kaydı işleme faaliyeti bazında tutulur.",
+      "aciklama_en": "Every processing activity must rest on one of the Article 6 bases, recorded per activity.",
+      "kaynaklar": [
+        {
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+          "otorite": "EUR-Lex",
+          "madde": "Article 6",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"kisisel_veri_isleniyor": true},
+      "kanit_gereksinimi": ["legal_basis_record", "processing_purpose"],
+      "siddet": "CRITICAL",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "gdpr.art9.special_categories",
+      "baslik_tr": "Özel nitelikli veri kategorileri",
+      "baslik_en": "Special categories of personal data",
+      "aciklama_tr": "Article 9 kapsamındaki veriler kural olarak yasaktır; ancak sayılan istisnalardan biri varsa ve ek güvenceler alınmışsa işlenebilir.",
+      "aciklama_en": "Article 9 data is prohibited as a rule and may only be processed under a listed exception with additional safeguards.",
+      "kaynaklar": [
+        {
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+          "otorite": "EUR-Lex",
+          "madde": "Article 9",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"ozel_nitelikli_veri": true},
+      "kanit_gereksinimi": ["art9_exception", "additional_safeguards", "access_restriction"],
+      "siddet": "CRITICAL",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "gdpr.art22.automated_decision",
+      "baslik_tr": "Otomatik karar ve profilleme",
+      "baslik_en": "Automated decision-making and profiling",
+      "aciklama_tr": "Kişi hakkında hukuki sonuç doğuran veya benzer biçimde önemli ölçüde etkileyen tamamen otomatik kararlar sınırlıdır; insan müdahalesi, açıklama ve itiraz yolu sağlanmalıdır. HSP açısından bu kural DECIDE alanının hukuki karşılığıdır.",
+      "aciklama_en": "Solely automated decisions producing legal or similarly significant effects are restricted; human intervention, explanation and contestation must be available. This is the legal counterpart of the HSP DECIDE domain.",
+      "kaynaklar": [
+        {
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+          "otorite": "EUR-Lex",
+          "madde": "Article 22",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"otomatik_karar": true},
+      "kanit_gereksinimi": ["human_intervention_path", "explanation_text", "appeal_channel"],
+      "siddet": "CRITICAL",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "gdpr.art30.records",
+      "baslik_tr": "İşleme faaliyetleri kaydı (ROPA)",
+      "baslik_en": "Records of processing activities",
+      "aciklama_tr": "Controller ve processor, işleme faaliyetlerinin kaydını tutmak zorundadır.",
+      "aciklama_en": "Controllers and processors must maintain records of processing activities.",
+      "kaynaklar": [
+        {
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+          "otorite": "EUR-Lex",
+          "madde": "Article 30",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"kisisel_veri_isleniyor": true},
+      "kanit_gereksinimi": ["ropa_entry", "controller_role", "retention_period"],
+      "siddet": "HIGH",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "gdpr.art44.transfers",
+      "baslik_tr": "Üçüncü ülkelere aktarım",
+      "baslik_en": "Transfers to third countries",
+      "aciklama_tr": "Aktarım adequacy, uygun güvence (SCC/BCR) veya derogasyona dayanmalı; gerekiyorsa transfer etki değerlendirmesi ve ek tedbirler belgelenmelidir.",
+      "aciklama_en": "Transfers must rely on adequacy, appropriate safeguards (SCC/BCR) or a derogation; a transfer impact assessment and supplementary measures must be documented where required.",
+      "kaynaklar": [
+        {
+          "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+          "otorite": "EUR-Lex",
+          "madde": "Articles 44-49",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"yurt_disi_aktarim": true},
+      "kanit_gereksinimi": ["transfer_mechanism", "recipient_country", "tia_document"],
+      "siddet": "HIGH",
+      "guven": 0.5,
+      "insan_incelemesi": true
+    }
+  ]
+}

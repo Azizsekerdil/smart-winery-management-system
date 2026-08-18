@@ -135,3 +135,10 @@ temp/
 *.msi
 !scripts/*.bat
 dist-installer/
+
+# --- AI Compliance Engine + HSP ---
+# Patent materyali: basvuru oncesi kamuya aciklama yasak (ana prompt 4/35).
+# Depo private olsa da gorunurluk degisebilir; karar patent vekilinindir.
+ai-compliance-hsp-platform/patent/
+# Ilk giris parolasi ve yerel veritabani
+ai-compliance-hsp-platform/data/

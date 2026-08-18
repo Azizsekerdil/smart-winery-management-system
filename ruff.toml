@@ -35,6 +35,10 @@ ignore = [
     "F405",
     "E402",    # ortam degiskenleri ithalattan once ayarlanir (conftest)
 ]
+# AI Compliance Engine + HSP platformu
+"ai-compliance-hsp-platform/tests/*" = ["S", "E402"]
+# Oturum fabrikasi None olamaz; assert burada tip daraltmasidir.
+"ai-compliance-hsp-platform/packages/core/acp_core/db.py" = ["S101"]
 "backend/app/db/seed.py" = ["S311", "E501"]        # demo verisi icin random yeterli
 "backend/app/services/ai_features.py" = ["S311"]
 # `timeout` parametresi ALT SURECE uygulanir (cagirana degil); ASYNC109 burada gecersiz.
@@ -59,3 +63,4 @@ known-first-party = ["app", "tests"]
 [format]
 quote-style = "double"
 indent-style = "space"
+

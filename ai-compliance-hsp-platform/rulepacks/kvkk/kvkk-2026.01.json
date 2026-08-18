@@ -1,0 +1,120 @@
+{
+  "kod": "kvkk",
+  "surum": "2026.01",
+  "jurisdiction": "TR",
+  "regulation_code": "6698",
+  "baslik_tr": "KVKK — 6698 sayılı Kişisel Verilerin Korunması Kanunu (başlangıç paketi)",
+  "baslik_en": "KVKK — Turkish Personal Data Protection Law No. 6698 (starter pack)",
+  "durum": "DRAFT",
+  "onaylayan": null,
+  "onay_zamani": null,
+  "notlar": "Bu paket TASLAKTIR. Kaynak URL'leri resmî kurumlara aittir ancak madde metinleri ve tarihler bu makinede DOĞRULANMAMIŞTIR (dogrulandi=false). Değerlendirmeye girmesi için bir uzmanın kaynakları açıp teyit etmesi, durumu APPROVED yapması ve onaylayan alanını doldurması gerekir. Para cezası tutarları bilinçli olarak yer almaz; yıllık yeniden değerleme ile değişir.",
+  "kurallar": [
+    {
+      "id": "kvkk.m10.aydinlatma",
+      "baslik_tr": "Aydınlatma yükümlülüğü",
+      "baslik_en": "Duty to inform the data subject",
+      "aciklama_tr": "Veri sorumlusu, kişisel veri elde ederken ilgili kişiyi kimliği, işleme amacı, aktarılacağı taraflar, toplama yöntemi ve hukuki sebep ile hakları konusunda bilgilendirmek zorundadır. Aydınlatma ile açık rıza AYRI metin ve AYRI kanıt olarak tutulmalıdır.",
+      "aciklama_en": "The controller must inform the data subject about identity, purposes, recipients, collection method, legal basis and rights. The notice and consent must be kept as separate texts and separate evidence.",
+      "kaynaklar": [
+        {
+          "url": "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf",
+          "otorite": "T.C. Mevzuat Bilgi Sistemi",
+          "madde": "m.10",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"kisisel_veri_isleniyor": true},
+      "kanit_gereksinimi": ["aydinlatma_metni_surumu", "sunum_kanidi", "ilgili_kisi_kategorisi"],
+      "siddet": "HIGH",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "kvkk.m5.hukuki_sebep",
+      "baslik_tr": "İşleme şartı (hukuki sebep)",
+      "baslik_en": "Lawful basis for processing",
+      "aciklama_tr": "Kişisel veri, kanunda sayılan işleme şartlarından biri olmadan işlenemez. Açık rıza tek dayanak değildir ve diğer şartlar varken rızaya dayanmak hatalıdır.",
+      "aciklama_en": "Personal data cannot be processed without one of the lawful bases. Consent is not the only basis and should not be used where another basis applies.",
+      "kaynaklar": [
+        {
+          "url": "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf",
+          "otorite": "T.C. Mevzuat Bilgi Sistemi",
+          "madde": "m.5",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"kisisel_veri_isleniyor": true},
+      "kanit_gereksinimi": ["hukuki_sebep_kaydi", "isleme_amaci"],
+      "siddet": "CRITICAL",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "kvkk.m6.ozel_nitelikli",
+      "baslik_tr": "Özel nitelikli kişisel veri",
+      "baslik_en": "Special categories of personal data",
+      "aciklama_tr": "Sağlık, biyometri, din, üyelik gibi özel nitelikli veriler için ayrı ve daha dar işleme şartları ile ek güvenlik tedbirleri gerekir.",
+      "aciklama_en": "Special categories such as health, biometrics, religion and membership require narrower lawful bases and additional safeguards.",
+      "kaynaklar": [
+        {
+          "url": "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf",
+          "otorite": "T.C. Mevzuat Bilgi Sistemi",
+          "madde": "m.6",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"ozel_nitelikli_veri": true},
+      "kanit_gereksinimi": ["ozel_nitelikli_dayanak", "ek_guvenlik_tedbiri", "erisim_kisitlamasi"],
+      "siddet": "CRITICAL",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "kvkk.m9.yurt_disi_aktarim",
+      "baslik_tr": "Yurt dışına aktarım",
+      "baslik_en": "Cross-border transfer",
+      "aciklama_tr": "Yurt dışına aktarım yeterlilik kararı, uygun güvenceler (standart sözleşme, bağlayıcı şirket kuralları, taahhütname) veya arızi istisna zincirinden birine dayanmalıdır. Hangi dayanağın kullanıldığı ve bildirim yükümlülüğü kanıtlanmalıdır.",
+      "aciklama_en": "Cross-border transfers must rely on an adequacy decision, appropriate safeguards (standard contract, BCR, undertaking) or a derogation. The basis and any notification duty must be evidenced.",
+      "kaynaklar": [
+        {
+          "url": "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf",
+          "otorite": "T.C. Mevzuat Bilgi Sistemi",
+          "madde": "m.9",
+          "dogrulandi": false
+        },
+        {
+          "url": "https://www.kvkk.gov.tr/",
+          "otorite": "Kişisel Verileri Koruma Kurumu",
+          "madde": "yurt dışına aktarım rehber ve duyuruları",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"yurt_disi_aktarim": true},
+      "kanit_gereksinimi": ["aktarim_dayanagi", "alici_ulke", "alici_taraf_rolu", "guvence_belgesi"],
+      "siddet": "HIGH",
+      "guven": 0.5,
+      "insan_incelemesi": true
+    },
+    {
+      "id": "kvkk.m12.veri_guvenligi",
+      "baslik_tr": "Veri güvenliği tedbirleri",
+      "baslik_en": "Data security measures",
+      "aciklama_tr": "Veri sorumlusu, kişisel verilerin hukuka aykırı işlenmesini ve erişilmesini önlemek için uygun teknik ve idari tedbirleri almak zorundadır.",
+      "aciklama_en": "The controller must take appropriate technical and organisational measures to prevent unlawful processing and access.",
+      "kaynaklar": [
+        {
+          "url": "https://www.mevzuat.gov.tr/mevzuatmetin/1.5.6698.pdf",
+          "otorite": "T.C. Mevzuat Bilgi Sistemi",
+          "madde": "m.12",
+          "dogrulandi": false
+        }
+      ],
+      "uygulanabilirlik": {"kisisel_veri_isleniyor": true},
+      "kanit_gereksinimi": ["erisim_kontrolu", "sifreleme_durumu", "log_kaydi", "ihlal_sureci"],
+      "siddet": "HIGH",
+      "guven": 0.6,
+      "insan_incelemesi": true
+    }
+  ]
+}
