@@ -28,6 +28,7 @@ işlenir ve dış servise veri gönderilmeden önce kullanıcı onayı istenir.
 - [Yedekleme](#yedekleme)
 - [GitHub iş akışı](#github-iş-akışı)
 - [Ekran görüntüleri](#ekran-görüntüleri)
+- [Tanıtım sunumu](#tanıtım-sunumu)
 - [Mimari](#mimari)
 - [Lisans](#lisans)
 
@@ -621,6 +622,41 @@ Aşağıdaki görselde maskeli değerler ayrıca yer tutucuyla değiştirilmişt
 
 ---
 
+## Tanıtım sunumu
+
+Sistemi tanıtan 20 slaytlık sunum **tek kaynaktan** üretilir; dosyalar elle
+düzenlenmez:
+
+```powershell
+python scripts\tanitim-uret.py                # sekiz dosyanın tamamı
+python scripts\tanitim-uret.py --sadece-pptx  # PowerPoint kurulu değilse
+python scripts\tanitim-uret.py --dil en
+python scripts\tanitim-uret.py --sayilari-olc # sayıları koddan ölç
+```
+
+Çıktılar `docs\tanitim` altındadır:
+
+| Dosya | Kullanım |
+|---|---|
+| `Saraphane_Tanitim.pptx` / `.pdf` | Sunum ve paylaşım (Türkçe) |
+| `Saraphane_Tanitim.html` | Telefonda kaydırılan sunum — görseller gömülü, tek dosya, çevrimdışı |
+| `Saraphane_Tanitim_Baski.pptx` / `.pdf` | Beyaz zeminli baskı sürümü |
+| `Saraphane_Intro_EN.*` / `_Print.*` | Aynı dosyaların İngilizcesi |
+
+- İçerik ve iki dilin metinleri betiğin içindedir; PDF ve PNG'ler PowerPoint ile,
+  HTML de o PNG'lerle üretilir — üç biçim arasında tutarsızlık oluşamaz
+- Slayttaki sayılar (uç nokta, tablo, test, rol, yetki) `--sayilari-olc` ile
+  **koddan ölçülür**; elle yazılan sayı sürüm atladıkça sessizce eskiyordu
+- Renkler uygulamanın koyu temasından (`frontend/src/index.css`) gelir
+- Gereken araçlar `python-pptx` ve `pywin32`'dir. Bunlar üretim bağımlılığı değil
+  yayın aracı olduğu için proje `.venv`'ine **kurulmaz**; betik sistem Python'u
+  ile çalıştırılır
+
+> Baskı sürümünde metin ve kutular beyaz zemine çevrilir; slaytlardaki **ekran
+> görüntüleri** uygulamanın koyu temasıyla alındığı için koyu kalır.
+
+---
+
 ## Mimari
 
 Ayrıntılar: [ARCHITECTURE.md](ARCHITECTURE.md)
@@ -629,17 +665,18 @@ Ayrıntılar: [ARCHITECTURE.md](ARCHITECTURE.md)
 D:\Wine
 ├─ backend\          FastAPI + SQLAlchemy 2 (async) + Alembic
 │  ├─ app\core\      yapılandırma, güvenlik, yetkilendirme, günlükleme, denetim
-│  ├─ app\models\    48 tablo — SQLAlchemy 2 deklaratif modeller
+│  ├─ app\models\    49 tablo — SQLAlchemy 2 deklaratif modeller
 │  ├─ app\schemas\   Pydantic v2 giriş/çıkış şemaları
-│  ├─ app\api\       150 uç nokta / 224 işlem (v1)
+│  ├─ app\api\       164 uç nokta / 239 işlem (v1)
 │  ├─ app\services\  iş mantığı: izlenebilirlik, stok, maliyet, uyarı, dışa aktarma
 │  ├─ app\services\ai\  AIProvider soyutlaması ve sağlayıcılar
 │  ├─ app\agent\     AI terminali güvenlik çekirdeği (sandbox, executor, git)
 │  └─ alembic\       veritabanı göçleri
 ├─ frontend\         React 19 + TypeScript + Vite + Tailwind v4 + ECharts
-├─ tests\            225 test (birim + API + güvenlik)
+├─ tests\            494 test (birim + API + güvenlik)
 ├─ scripts\          kurulum, başlatma, test, yedekleme, demo veri, AI değerlendirme
 ├─ docs\             mimari, güvenlik, test raporu, model değerlendirmeleri
+│  └─ tanitim\       üretilen tanıtım sunumu (TR/EN · pptx, pdf, html)
 ├─ data\             veritabanı, yüklemeler, yedekler (Git'e girmez)
 └─ logs\             uygulama günlükleri (Git'e girmez)
 ```
