@@ -28,7 +28,7 @@ cryptography==50.0.0        # Apache-2.0 VEYA BSD-3-Clause (ikili lisans)
 
 # --- Disari aktarma / kodlama ---
 openpyxl==3.1.5             # MIT
-reportlab==5.0.0            # BSD-3-Clause
+reportlab==5.0.1            # BSD-3-Clause
 qrcode==8.2                 # BSD-3-Clause
 pillow==12.3.0              # MIT-CMU
 
