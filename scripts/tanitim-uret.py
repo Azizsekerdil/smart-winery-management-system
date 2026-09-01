@@ -184,7 +184,7 @@ def ICERIK_TR(s: dict) -> list[dict]:
             "tip": "kapak",
             "baslik": "Akıllı Şaraphane\nYönetim Sistemi",
             "alt": "Bağdan şişeye tüm üretim süreci tek panelde",
-            "rozetler": ["Windows masaüstü · MSI kurulum", "Türkçe / İngilizce arayüz",
+            "rozetler": ["Windows + macOS masaüstü · MSI kurulum", "Türkçe / İngilizce arayüz",
                          "Yerel yapay zekâ", f"Sürüm {SURUM}"],
         },
         {
@@ -462,7 +462,9 @@ def ICERIK_TR(s: dict) -> list[dict]:
         {
             "tip": "kart",
             "baslik": "Kurulum ve dağıtım",
-            "alt": "Üç dağıtım biçimi; hepsi aynı koddan üretilir.",
+            "alt": "Üç dağıtım biçimi; hepsi aynı koddan üretilir. Windows 10/11 (x64) + macOS "
+                   "(Apple Silicon) — İndirme: github.com/Azizsekerdil/"
+                   "smart-winery-management-system/releases (v0.1.0)",
             "kartlar": [
                 ("🖥️", "Geliştirme sürümü",
                  "Baslat.bat: sanal ortamı kurar, bağımlılıkları yükler, backend ve arayüzü "
@@ -481,7 +483,8 @@ def ICERIK_TR(s: dict) -> list[dict]:
                  "tutarlı kopyalanır."),
             ],
             "dipnot": "Ortak kullanımda SARAPHANE_VERI_DIZINI ile veri kökü paylaşılan bir "
-                      "klasöre alınır.",
+                      "klasöre alınır. macOS paketi Apple Silicon (arm64) içindir ve notarize "
+                      "edilmemiştir — ilk açılışta sağ tık → Aç.",
         },
         {
             "tip": "liste",
@@ -515,7 +518,9 @@ def ICERIK_TR(s: dict) -> list[dict]:
                 f"{s['rol']} rol, {s['yetki']} yetki ve silinemez denetim günlüğü ile hesap verebilirlik",
                 "Türkçe ve İngilizce arayüz · MSI ile kurumsal dağıtım · çevrimdışı eğitim modülü",
             ],
-            "dipnot": f"Sürüm {SURUM} · Windows 10/11 · SQLite veya PostgreSQL",
+            "dipnot": f"Sürüm {SURUM} · Windows 10/11 (x64) + macOS (Apple Silicon) · SQLite "
+                      "veya PostgreSQL · İndirme: github.com/Azizsekerdil/"
+                      "smart-winery-management-system/releases",
         },
     ]
 
@@ -526,7 +531,7 @@ def ICERIK_EN(s: dict) -> list[dict]:
             "tip": "kapak",
             "baslik": "Smart Winery\nManagement System",
             "alt": "From vineyard to bottle — the entire production chain in one place",
-            "rozetler": ["Windows desktop · MSI installer", "Turkish / English interface",
+            "rozetler": ["Windows & macOS desktop · MSI installer", "Turkish / English interface",
                          "Local AI", f"Version {SURUM}"],
         },
         {
@@ -817,7 +822,9 @@ def ICERIK_EN(s: dict) -> list[dict]:
         {
             "tip": "kart",
             "baslik": "Installation and distribution",
-            "alt": "Three distribution forms, all produced from the same code.",
+            "alt": "Three distribution forms, all produced from the same code. Windows 10/11 "
+                   "(x64) & macOS (Apple Silicon) — Download: GitHub Releases (v0.1.0) at "
+                   "github.com/Azizsekerdil/smart-winery-management-system",
             "kartlar": [
                 ("🖥️", "Development build",
                  "Baslat.bat creates the virtual environment, installs dependencies and starts "
@@ -835,7 +842,9 @@ def ICERIK_EN(s: dict) -> list[dict]:
                  "does not delete user data. Backups are taken from inside the application; SQLite "
                  "uses VACUUM INTO for a consistent copy."),
             ],
-            "dipnot": "For shared use, SARAPHANE_VERI_DIZINI moves the data root to a common folder.",
+            "dipnot": "For shared use, SARAPHANE_VERI_DIZINI moves the data root to a common "
+                      "folder. The macOS package targets Apple Silicon (arm64) and is not "
+                      "notarized — first launch: right-click → Open.",
         },
         {
             "tip": "liste",
@@ -867,7 +876,9 @@ def ICERIK_EN(s: dict) -> list[dict]:
                 f"Accountability through {s['rol']} roles, {s['yetki']} permissions and an immutable audit log",
                 "Turkish and English interface · enterprise deployment via MSI · offline training module",
             ],
-            "dipnot": f"Version {SURUM} · Windows 10/11 · SQLite or PostgreSQL",
+            "dipnot": f"Version {SURUM} · Windows 10/11 (x64) & macOS (Apple Silicon) · SQLite "
+                      "or PostgreSQL · Download: github.com/Azizsekerdil/"
+                      "smart-winery-management-system/releases (v0.1.0)",
         },
     ]
 
