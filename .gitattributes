@@ -3,6 +3,10 @@
 # sahte diff'leri önler.
 * text=auto eol=lf
 
+# Kabuk betikleri her zaman LF ile gitmeli; CRLF ile giden betik macOS/Linux
+# runner'da "bad interpreter: /bin/bash^M" hatasi verir.
+*.sh text eol=lf
+
 # Windows'ta CRLF ile çalışması gereken dosyalar
 *.bat text eol=crlf
 *.cmd text eol=crlf
