@@ -17,7 +17,7 @@ asyncpg==0.31.0             # Apache-2.0 (uretim - PostgreSQL)
 greenlet==3.5.5             # MIT
 
 # --- Dogrulama / ayarlar ---
-pydantic==2.13.4            # MIT
+pydantic==2.13.5            # MIT
 pydantic-settings==2.15.0   # MIT
 email-validator==2.3.0      # Unlicense
 
